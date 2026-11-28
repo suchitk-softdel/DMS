@@ -138,8 +138,8 @@ export async function getApprovalSummary(user, now = new Date()) {
 // Insights for the Order Details screen, from the network's orders.
 //   quotes:   quoted orders waiting for the dealer to accept; `stale` = waiting
 //             more than STALE_QUOTE_DAYS since the quote was sent
-//   approval: decisions in the last 90 days: how fast (submitted -> decision),
-//             how many approved, and the most common rejection reason
+//   approval: decisions in the last 90 days: average days from order to quote
+//             (quoted orders only), how many quoted, and the most common rejection reason
 //   answers:  dealers' answers to quotes in the last 90 days (accepted / declined)
 //   topDealer: dealer with the highest confirmed order value (accepted or
 //             fulfilled, ordered in the last 90 days) and its share
@@ -166,8 +166,10 @@ export async function getOrderDeskInsights(user, now = new Date()) {
   const reasons = new Map()
   for (const r of rejected) if (r.rejectionReason) reasons.set(r.rejectionReason, (reasons.get(r.rejectionReason) ?? 0) + 1)
   const topReason = [...reasons.entries()].sort((a, b) => b[1] - a[1])[0] ?? null
-  const avgDays = decisions.length
-    ? Math.round((decisions.reduce((s, d) => s + (d.reviewedAt - d.createdAt), 0) / decisions.length / DAY_MS) * 10) / 10
+  // Average days from the dealer's order to the manufacturer's quote (quoted orders only).
+  const quoted = decisions.filter((d) => d.status !== 'rejected')
+  const avgDays = quoted.length
+    ? Math.round((quoted.reduce((s, d) => s + (d.reviewedAt - d.createdAt), 0) / quoted.length / DAY_MS) * 10) / 10
     : null
 
   const declined = answers.filter((a) => a.status === 'declined').length

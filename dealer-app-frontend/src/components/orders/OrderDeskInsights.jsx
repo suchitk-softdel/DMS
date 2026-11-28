@@ -1,8 +1,8 @@
-import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined'
-import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
-import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined'
+import EmojiEvents from '@mui/icons-material/EmojiEvents'
+import HandshakeRounded from '@mui/icons-material/HandshakeRounded'
 import HourglassTopRounded from '@mui/icons-material/HourglassTopRounded'
-import TimerOutlined from '@mui/icons-material/TimerOutlined'
+import SpeedRounded from '@mui/icons-material/SpeedRounded'
+import VerifiedRounded from '@mui/icons-material/VerifiedRounded'
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -20,6 +20,11 @@ import { formatCurrency } from '@/lib/format'
 //   onQueue(queue): show that list in the table below
 
 const money = (value) => formatCurrency(value, { compact: true })
+// Bright, filled icon colours, one per card, so each card is easy to spot.
+const GOLD = '#D4A017'
+const BLUE = '#2F80ED'
+const GREEN = '#16A34A'
+const PURPLE = '#8B5CF6'
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const days = (n) => plural(n, 'day')
 
@@ -74,46 +79,50 @@ export default function OrderDeskInsights({ summary, insights, error, onQueue })
 
   const tiles = [
     {
+      // Average days from the dealer's order to the manufacturer's quote.
       key: 'speed',
       label: 'Approval speed',
       value: approval.avgDays === null ? '—' : `${approval.avgDays} days`,
-      accent: DASH.teal,
-      icon: TimerOutlined,
+      accent: BLUE,
+      icon: SpeedRounded,
+      largeIcon: true,
       trend: {
-        text: approval.decided ? `Average from order to decision · ${plural(approval.decided, 'decision')}, last ${period} days` : `No decisions in the last ${period} days`,
+        text: approval.approved ? `Average days to quote, from ${plural(approval.approved, 'quoted order')}` : `No quoted orders in the last ${period} days`,
         tone: approval.avgDays !== null && approval.avgDays > 2 ? 'warning' : 'neutral',
       },
     },
     {
+      // Share of decided orders that got a quote (the rest were rejected).
       key: 'rate',
       label: 'Approved',
       value: approvalRate === null ? '—' : `${approvalRate}%`,
-      accent: DASH.green,
-      icon: FactCheckOutlined,
+      accent: GREEN,
+      icon: VerifiedRounded,
+      largeIcon: true,
       trend: {
-        text: approval.rejected
-          ? `${approval.rejected} rejected${approval.topReason ? ` · most often “${approval.topReason.reason}”` : ''}`
-          : approval.decided
-            ? 'None rejected'
-            : '—',
+        text: approval.decided
+          ? `${approval.approved} of ${approval.decided} orders quoted${approval.rejected ? ` · ${approval.rejected} rejected` : ''}`
+          : `No decisions in the last ${period} days`,
       },
     },
     {
       key: 'answers',
       label: 'Quotes accepted',
       value: acceptRate === null ? '—' : `${acceptRate}%`,
-      accent: DASH.amber,
-      icon: HandshakeOutlined,
-      trend: { text: answers.total ? `${answers.accepted} accepted · ${answers.declined} declined by dealers, last ${period} days` : `No dealer answers in the last ${period} days` },
+      accent: PURPLE,
+      icon: HandshakeRounded,
+      largeIcon: true,
+      trend: { text: answers.total ? `${answers.accepted} of ${plural(answers.total, 'quote')} accepted by dealers` : `No dealer answers in the last ${period} days` },
     },
     {
       key: 'top',
       label: 'Top dealer',
       // The amount is the big figure; the dealer's name (often long) goes in the line below.
       value: topDealer ? money(topDealer.value) : '—',
-      accent: DASH.navy,
-      icon: EmojiEventsOutlined,
-      trend: { text: topDealer ? `${topDealer.name} · ${topDealer.share}% of confirmed orders, last ${period} days` : `No confirmed orders in the last ${period} days` },
+      accent: GOLD, // gold trophy for the top dealer
+      icon: EmojiEvents,
+      largeIcon: true,
+      trend: { text: topDealer ? topDealer.name : `No confirmed orders in the last ${period} days` },
     },
   ]
 
