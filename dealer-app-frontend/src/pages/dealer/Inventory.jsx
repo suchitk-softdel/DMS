@@ -727,7 +727,7 @@ export default function Inventory() {
       <AsyncContent loading={loading} error={error} onRetry={reload} skeleton="dashboard">
         {data && selected && (
           <>
-            {/* Pill tabs: the selected one is filled, the others light up on hover. */}
+            {/* Pill tabs on a dark teal bar: the selected one is a white pill, the others light up on hover. */}
             <Tabs
               value={tab}
               onChange={(_, value) => setTab(value)}
@@ -740,10 +740,9 @@ export default function Inventory() {
                 maxWidth: '100%',
                 minHeight: 0,
                 p: 0.75,
-                bgcolor: '#ffffff',
+                bgcolor: C.tealDark,
                 borderRadius: '14px',
-                border: `1px solid ${C.border}`,
-                boxShadow: '0 1px 2px rgba(22, 27, 75, 0.04), 0 4px 16px rgba(22, 27, 75, 0.06)',
+                boxShadow: '0 4px 16px rgba(11, 127, 124, 0.25)',
                 '& .MuiTabs-indicator': { display: 'none' },
                 '& .MuiTabs-flexContainer': { gap: 0.75 },
                 '& .MuiTab-root': {
@@ -753,17 +752,18 @@ export default function Inventory() {
                   textTransform: 'none',
                   fontWeight: 700,
                   fontSize: 15,
-                  color: C.muted,
+                  color: '#ffffff',
+                  opacity: 1,
                   transition: 'background-color 150ms ease, color 150ms ease, box-shadow 150ms ease',
-                  '&:hover': { bgcolor: C.tealLight, color: C.tealDark },
+                  '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.14)' },
                   '& .MuiTab-icon': { fontSize: 20, mr: 1 },
                 },
                 '& .MuiTab-root.Mui-selected': {
-                  bgcolor: C.tealDark,
-                  color: '#ffffff',
-                  boxShadow: '0 4px 12px rgba(11, 127, 124, 0.35)',
+                  bgcolor: '#ffffff',
+                  color: C.tealDark,
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
                 },
-                '& .MuiTab-root.Mui-focusVisible': { outline: `2px solid ${C.navy}`, outlineOffset: 2 },
+                '& .MuiTab-root.Mui-focusVisible': { outline: '2px solid #ffffff', outlineOffset: 2 },
               }}
             >
               <Tab value="overview" label="Overview" icon={<SpaceDashboardOutlined />} iconPosition="start" />

@@ -56,6 +56,7 @@ function Sparkline({ values, color }) {
  * optional icon and trend line, and an optional small chart of recent values.
  *
  * accent: theme colour, e.g. 'primary.main', 'warning.main'.
+ * largeIcon: a bigger icon (56 px circle) for cards that should stand out.
  * icon:   MUI icon component shown in a tinted circle.
  * trend:  { text, direction?: 'up' | 'down', tone?: 'positive' | 'negative' | 'warning' | 'neutral' }
  *         Direction and tone are separate because "down" can be good
@@ -64,7 +65,7 @@ function Sparkline({ values, color }) {
  * onClick / selected: makes the tile a filter button (e.g. "show the waiting
  *         orders"); the selected tile gets an outline in its accent colour.
  */
-export default function KpiTile({ label, value, accent = 'primary.main', icon: Icon, trend, sparkline, onClick, selected = false }) {
+export default function KpiTile({ label, value, accent = 'primary.main', icon: Icon, largeIcon = false, trend, sparkline, onClick, selected = false }) {
   const theme = useTheme()
   const color = themeColor(theme, accent)
   const clickable = typeof onClick === 'function'
@@ -106,9 +107,9 @@ export default function KpiTile({ label, value, accent = 'primary.main', icon: I
           {Icon && (
             <Box
               aria-hidden
-              sx={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color }}
+              sx={{ width: largeIcon ? 56 : 40, height: largeIcon ? 56 : 40, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', bgcolor: alpha(color, 0.12), color }}
             >
-              <Icon sx={{ fontSize: 21 }} />
+              <Icon sx={{ fontSize: largeIcon ? 32 : 21 }} />
             </Box>
           )}
         </Box>
