@@ -226,6 +226,34 @@ export function getApprovalSummary() {
   return mockError('Order Approvals needs the backend.')
 }
 
+// Warranty Management (manufacturer): the network's claims and the decisions on them.
+// -> { counts: { submitted, underReview, approved, reimbursed, rejected }, waiting, aging, agingDays,
+//      toReimburse: { count, value }, decided, approvalRate, dealers: [{ id, name }] }
+export function getClaimDeskSummary() {
+  if (!env.useMockData) return apiRequest('/manufacturer/claims/summary')
+  return mockError('Warranty Management needs the backend.')
+}
+
+// Filters: { stage, dealerId, search, limit, offset } -> { total, items: [{ id, stage, amount, serialNumber, dealer, product, ageDays, ... }] }
+export function getNetworkClaims(filters) {
+  if (!env.useMockData) return apiRequest(`/manufacturer/claims${toQuery(filters)}`)
+  return mockResponse({ total: 0, items: [] })
+}
+
+// One claim with install date, warranty end, description and the next allowed stages.
+export function getNetworkClaim(claimId) {
+  if (!env.useMockData) return apiRequest(`/manufacturer/claims/${encodeURIComponent(claimId)}`)
+  return mockError('Warranty Management needs the backend.')
+}
+
+// Move a claim one step forward: to = underReview | approved | rejected (reason required) | reimbursed.
+export function moveNetworkClaim(claimId, to, reason) {
+  if (!env.useMockData) {
+    return apiRequest(`/manufacturer/claims/${encodeURIComponent(claimId)}/stage`, { method: 'POST', body: JSON.stringify({ to, ...(reason && { reason }) }) })
+  }
+  return mockError('Warranty Management needs the backend.')
+}
+
 // Order Details insights (manufacturer).
 // -> { days, staleDays, quotes: { count, value, stale: { count, value }, oldest: { id, dealer, days } | null },
 //      approval: { decided, approved, rejected, avgDays, topReason: { reason, count } | null },
@@ -345,14 +373,9 @@ export function getUnregisteredUnits() {
   return mockResponse([])
 }
 
-// The serial number the next registered unit will get -> { serialNumber: 'SN5002946' }
-export function getNextSerialNumber() {
-  if (!env.useMockData) return apiRequest('/registrations/next-serial')
-  return mockResponse({ serialNumber: '' })
-}
-
-// Registers one installed unit. The serial number (next SN) and the install
-// date (today) are set by the system. input: { orderItemId }
+// Registers one installed unit. The dealer types the serial number from the
+// unit's nameplate; the install date (today) is set by the system.
+// input: { orderItemId, serialNumber }
 // -> { id, serialNumber, orderId, installDate, warrantyUntil, product }
 export function registerWarranty(input) {
   if (!env.useMockData) return apiRequest('/registrations', { method: 'POST', body: JSON.stringify(input) })
@@ -368,10 +391,28 @@ export function getRegistrations(filters) {
 
 // Submit Claim (FR-WAR-1). input: { registrationId, amount, description }
 // The backend refuses expired warranties, a second open claim and amounts above the product price.
+// Per product: this dealer's registered units and how many can take a claim now.
+// -> [{ productId, registered, claimable }]
+export function getRegistrationCounts() {
+  if (!env.useMockData) return apiRequest('/registrations/by-product')
+  return mockResponse([])
+}
+
+// input: { registrationId, amount, description, photoIds } (1 to 5 photos, uploaded first)
 export function submitClaim(input) {
   if (!env.useMockData) return apiRequest('/claims', { method: 'POST', body: JSON.stringify(input) })
   return mockError('Submitting claims needs the backend.')
 }
+
+// Proof for a claim: uploads one image (JPG or PNG, at most 5 MB). -> { id, mimeType, size }
+export function uploadClaimPhoto(file) {
+  if (!env.useMockData) return apiRequest('/claim-photos', { method: 'POST', body: file, headers: { 'Content-Type': file.type } })
+  return mockError('Uploading photos needs the backend.')
+}
+
+// Address of a claim photo for an <img>. The manufacturer reads it through its own route.
+export const claimPhotoUrl = (photoId, { manufacturer = false } = {}) =>
+  `${env.apiBaseUrl}${manufacturer ? '/manufacturer' : ''}/claim-photos/${encodeURIComponent(photoId)}`
 
 // Incentive programs with progress and peer rank (FR-INC-1, FR-INC-2).
 export function getIncentives() {

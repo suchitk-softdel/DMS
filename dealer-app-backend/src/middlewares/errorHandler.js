@@ -5,9 +5,15 @@ export function notFoundHandler(req, res) {
 }
 
 // Express 5 forwards errors from async handlers here automatically.
-export function errorHandler(error, _req, res, _next) {
+export function errorHandler(error, req, res, _next) {
   if (error instanceof HttpError) {
     res.status(error.status).json({ message: error.message })
+    return
+  }
+  // A body over its size limit (e.g. a claim photo over 5 MB).
+  if (error.type === 'entity.too.large') {
+    const photo = req.path.includes('claim-photos')
+    res.status(413).json({ message: photo ? 'The file is too large. Each photo can be at most 5 MB.' : 'The request is too large.' })
     return
   }
   // Malformed JSON body.

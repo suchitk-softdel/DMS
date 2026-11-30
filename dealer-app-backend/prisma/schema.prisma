@@ -69,6 +69,7 @@ model Dealer {
   dealerSales       DealerSale[]
   inventory         Inventory[]
   claims            Claim[]
+  claimPhotos       ClaimPhoto[]
   registrations     WarrantyRegistration[]
   incentiveProgress IncentiveProgress[]
   opportunities     Opportunity[]
@@ -312,6 +313,8 @@ model Claim {
   filedAt        DateTime
   stageChangedAt DateTime // "Age" on the kanban card = days since this (FR-WAR-3)
   resolvedAt     DateTime?
+  rejectionReason String? // the manufacturer's reason when it rejects the claim
+  photos          ClaimPhoto[] // proof uploaded by the dealer (1 to 5 images)
 
   dealer       Dealer               @relation(fields: [dealerId], references: [id])
   registration WarrantyRegistration @relation(fields: [registrationId], references: [id])
@@ -321,6 +324,23 @@ model Claim {
 
   @@index([dealerId, stage])
   @@index([orderId])
+}
+
+// A photo the dealer uploaded as proof for a warranty claim. The image file is
+// on disk (uploads/claims/<id>.jpg|png); claimId is empty until the claim is sent.
+model ClaimPhoto {
+  id           String   @id // random UUID, also the file name
+  dealerId     String
+  claimId      String?
+  mimeType     String // image/jpeg | image/png
+  size         Int // bytes, at most 5 MB
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  dealer Dealer @relation(fields: [dealerId], references: [id])
+  claim  Claim? @relation(fields: [claimId], references: [id])
+
+  @@index([claimId])
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import PaidOutlined from '@mui/icons-material/PaidOutlined'
+import RedeemOutlined from '@mui/icons-material/RedeemOutlined'
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined'
 import RequestQuoteOutlined from '@mui/icons-material/RequestQuoteOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
@@ -26,6 +27,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 //   Pipeline: total price of the quoted orders, waiting for the dealer
 //   Dealers / Active: dealers in the network, and how many are active
 //   Claims: all warranty claims of the network's dealers
+//   Incentives: payout the dealers have earned in the incentive programs
 function buildKpis({ network }) {
   const activePct = network.dealers ? Math.round((network.activeDealers / network.dealers) * 100) : 0
   return [
@@ -69,6 +71,15 @@ function buildKpis({ network }) {
       icon: ReportProblemOutlined,
       trend: { text: 'All warranty claims' },
     },
+    {
+      // Payout earned by the dealers across the incentive programs.
+      key: 'incentives',
+      label: 'Incentives',
+      value: formatCurrency(network.incentives.earned, { compact: true }),
+      accent: '#8B5CF6',
+      icon: RedeemOutlined,
+      trend: { text: `Earned by ${plural(network.incentives.dealersEarning, 'dealer')} · ${plural(network.incentives.programs, 'program')}` },
+    },
   ]
 }
 
@@ -83,7 +94,7 @@ export default function OrderApprovals() {
       <PageHeader title="Order Approvals" subtitle={subtitle} />
       <Stack spacing={3}>
         {error && <Alert severity="error">{error.message}</Alert>}
-        <KpiGrid items={summary ? buildKpis(summary) : []} loading={!summary && !error} skeletonCount={5} columns={5} spacing={2.5} />
+        <KpiGrid items={summary ? buildKpis(summary) : []} loading={!summary && !error} skeletonCount={6} columns={6} spacing={2.5} />
         {waiting && (
           <Alert
             severity={waiting.count === 0 ? 'success' : waiting.oldestDays > 2 ? 'warning' : 'info'}

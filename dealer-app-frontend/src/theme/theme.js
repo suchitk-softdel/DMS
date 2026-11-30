@@ -121,6 +121,9 @@ export const statusColors = Object.freeze({
   inactive: 'default',
   rejected: 'error',
   cancelled: 'error',
+  // Warranty claim stages.
+  underReview: 'info',
+  reimbursed: 'secondary',
 })
 
 export const riskColors = Object.freeze({

@@ -92,6 +92,28 @@ async function dealerNotifications(user, now) {
   }
 
   if (can(MODULES.WARRANTY)) {
+    // The manufacturer's recent decisions on this dealer's claims (Warranty Management).
+    const decidedClaims = await prisma.claim.findMany({
+      where: {
+        dealerId: user.dealerId,
+        stage: { in: ['approved', 'rejected', 'reimbursed'] },
+        stageChangedAt: { gte: new Date(now.getTime() - RECENT_DAYS * DAY_MS) },
+      },
+      orderBy: { stageChangedAt: 'desc' },
+      take: MAX_ITEMS,
+      select: { id: true, stage: true, amount: true, stageChangedAt: true, rejectionReason: true },
+    })
+    for (const c of decidedClaims) {
+      items.push({
+        id: `claim-${c.stage}-${c.id}`,
+        kind: c.stage === 'rejected' ? 'error' : 'success',
+        title: c.stage === 'approved' ? `Claim ${c.id} approved` : c.stage === 'reimbursed' ? `Claim ${c.id} reimbursed` : `Claim ${c.id} rejected`,
+        detail: c.stage === 'rejected' ? `Reason: ${c.rejectionReason ?? 'not given'}` : money(c.amount),
+        at: c.stageChangedAt,
+        link: '/warranty',
+      })
+    }
+
     const aging = await prisma.claim.count({
       where: {
         dealerId: user.dealerId,

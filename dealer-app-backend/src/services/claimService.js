@@ -3,6 +3,7 @@ import { prisma } from '../db/prisma.js'
 import { badRequest } from '../utils/httpError.js'
 import { DAY_MS } from '../utils/query.js'
 import { logAudit } from './auditLog.js'
+import { checkClaimPhotos } from './claimPhotoService.js'
 import { publishWarrantyEvent } from './liveEvents.js'
 
 const OPEN_STAGES = ['submitted', 'underReview']
@@ -10,6 +11,7 @@ const OPEN_STAGES = ['submitted', 'underReview']
 const CLAIM_INCLUDE = {
   product: { select: { id: true, sku: true, name: true } },
   customer: { select: { id: true, name: true } },
+  photos: { select: { id: true }, orderBy: { createdAt: 'asc' } },
 }
 
 const toClaimView = ({ dealerId: _d, productId: _p, customerId: _c, ...claim }, now = new Date()) => ({
@@ -37,9 +39,6 @@ export async function listClaims(dealerId, { stage }) {
 // database; no code change is needed.
 // ---------------------------------------------------------------------------
 
-// Serial numbers start after this when the table is empty (SN5000001, ...).
-const FIRST_SERIAL = 5000000
-
 // Claim stages that still block a new claim on the same unit.
 const ACTIVE_CLAIM_STAGES = ['submitted', 'underReview', 'approved']
 const fmtDate = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -53,6 +52,28 @@ export function warrantyEnd(installDate, years) {
 
 // Registered units for this dealer, for choosing the unit a claim is for.
 // Each unit says until when it is covered and whether it already has an open claim.
+// Per product, this dealer's registered units and how many of them can take a
+// claim now (warranty not ended, no open claim). For the Submit Claim product list.
+// -> [{ productId, registered, claimable }]
+export async function registrationCountsByProduct(dealerId, now = new Date()) {
+  // Two flat queries: a nested one over every registration is too big for SQLite.
+  const [rows, products, open] = await Promise.all([
+    prisma.warrantyRegistration.findMany({ where: { dealerId }, select: { id: true, productId: true, installDate: true } }),
+    prisma.product.findMany({ select: { id: true, warrantyYears: true } }),
+    prisma.claim.findMany({ where: { dealerId, stage: { in: ACTIVE_CLAIM_STAGES } }, select: { registrationId: true } }),
+  ])
+  const years = new Map(products.map((p) => [p.id, p.warrantyYears]))
+  const withOpenClaim = new Set(open.map((c) => c.registrationId))
+  const counts = new Map()
+  for (const row of rows) {
+    const entry = counts.get(row.productId) ?? { productId: row.productId, registered: 0, claimable: 0 }
+    entry.registered += 1
+    if (warrantyEnd(row.installDate, years.get(row.productId)) >= now && !withOpenClaim.has(row.id)) entry.claimable += 1
+    counts.set(row.productId, entry)
+  }
+  return [...counts.values()]
+}
+
 export async function listRegistrations(dealerId, { search, productId, limit }, now = new Date()) {
   const rows = await prisma.warrantyRegistration.findMany({
     where: {
@@ -109,22 +130,21 @@ export async function listUnregisteredUnits(dealerId) {
     }))
 }
 
-// The next serial number in the SN series (e.g. SN5002946). The form shows it
-// as soon as a unit is picked; registerWarranty assigns it when saving.
-async function nextSerialNumber(db = prisma) {
-  const [{ maxSerial }] = await db.$queryRaw`
-    SELECT MAX(CAST(substr(serialNumber, 3) AS INTEGER)) AS maxSerial
-    FROM "WarrantyRegistration" WHERE serialNumber GLOB 'SN[0-9]*'`
-  return `SN${Number(maxSerial ?? FIRST_SERIAL) + 1}`
-}
+// A serial number as printed on the unit's nameplate: 4 to 30 letters, digits
+// or dashes. Stored in capitals without spaces around it, so "ac-78 " and
+// "AC-78" are the same unit.
+export const SERIAL_PATTERN = /^[A-Z0-9][A-Z0-9-]{3,29}$/
+export const normalizeSerial = (value) => String(value ?? '').trim().toUpperCase()
 
-export const previewSerialNumber = () => nextSerialNumber()
-
-// Registers one installed unit (FR-WAR-1). Both values are set by the system,
-// never typed by the dealer: the serial number is the next number in the SN
-// series (e.g. SN5002946), and the install date is the day of registration
-// (today). The warranty runs from that date. input: { orderItemId }
+// Registers one installed unit (FR-WAR-1). The dealer types the serial number
+// from the unit's nameplate; it must be unique across all registrations. The
+// install date is the day of registration (today), and the warranty runs from
+// that date. input: { orderItemId, serialNumber }
 export async function registerWarranty(user, input, now = new Date()) {
+  const serialNumber = normalizeSerial(input.serialNumber)
+  if (!SERIAL_PATTERN.test(serialNumber)) {
+    throw badRequest('Enter the serial number from the unit\'s nameplate: 4 to 30 letters, digits or dashes.')
+  }
   const line = await prisma.orderItem.findFirst({
     where: { id: input.orderItemId, order: { dealerId: user.dealerId } },
     include: {
@@ -147,11 +167,13 @@ export async function registerWarranty(user, input, now = new Date()) {
   // Install date = today (not editable).
   const installDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 
-  // Next serial number and the new row in one transaction, so two
-  // registrations at the same moment never get the same number.
-  const registration = await prisma.$transaction(async (tx) => {
-    const serialNumber = await nextSerialNumber(tx)
-    return tx.warrantyRegistration.create({
+  // One unit, one registration: the serial number must not be registered yet.
+  const taken = await prisma.warrantyRegistration.findUnique({ where: { serialNumber }, select: { id: true } })
+  if (taken) throw badRequest(`Serial number ${serialNumber} is already registered.`)
+
+  let registration
+  try {
+    registration = await prisma.warrantyRegistration.create({
       data: {
         id: `wr-${serialNumber}`,
         dealerId: user.dealerId,
@@ -165,7 +187,11 @@ export async function registerWarranty(user, input, now = new Date()) {
       },
       select: { id: true, serialNumber: true, orderId: true, installDate: true, product: { select: { id: true, sku: true, name: true, warrantyYears: true } } },
     })
-  })
+  } catch (error) {
+    // Registered by someone else at the same moment (unique serial number).
+    if (error.code === 'P2002') throw badRequest(`Serial number ${serialNumber} is already registered.`)
+    throw error
+  }
   await logAudit({ userId: user.id, action: 'warranty.register', entity: 'WarrantyRegistration', entityId: registration.id, details: { serialNumber: registration.serialNumber } })
   publishWarrantyEvent({ action: 'registration.created', dealerId: user.dealerId, id: registration.serialNumber, by: user.id })
   return { ...registration, warrantyUntil: warrantyEnd(installDate, registration.product.warrantyYears) }
@@ -174,8 +200,9 @@ export async function registerWarranty(user, input, now = new Date()) {
 // Files a claim against a registered unit. Product, customer and order all
 // come from the registration, so the claim is always linked correctly.
 // Refused when the warranty has expired, when the unit already has an open
-// claim, or when the amount is more than the product's price.
-// input: { registrationId, amount, description }
+// claim, when the amount is more than the product's price, or without proof
+// (1 to 5 photos uploaded first, see claimPhotoService).
+// input: { registrationId, amount, description, photoIds }
 export async function createClaim(user, input) {
   const registration = await prisma.warrantyRegistration.findFirst({
     where: { id: input.registrationId, dealerId: user.dealerId },
@@ -202,11 +229,15 @@ export async function createClaim(user, input) {
   })
   if (open) throw badRequest(`Unit ${registration.serialNumber} already has an open claim (${open.id}).`)
 
+  // Proof: 1 to 5 photos this dealer uploaded and no claim uses yet.
+  const photoIds = await checkClaimPhotos(user.dealerId, input.photoIds ?? [])
+
   const [{ maxSeq }] = await prisma.$queryRaw`
     SELECT MAX(CAST(substr(id, 5) AS INTEGER)) AS maxSeq FROM "Claim"`
   const now = new Date()
   const claim = await prisma.claim.create({
     data: {
+      photos: { connect: photoIds.map((id) => ({ id })) },
       id: `CLM-${Number(maxSeq ?? 20000) + 1}`,
       dealerId: user.dealerId,
       registrationId: registration.id,

@@ -11,7 +11,10 @@ import {
   rejectOrder,
 } from '../services/manufacturerService.js'
 import { getClaimInsights, setInvestigation } from '../services/claimInsightService.js'
-import { requiredString } from '../utils/body.js'
+import { getClaimDeskSummary, getNetworkClaim, listNetworkClaims, moveClaim } from '../services/claimDeskService.js'
+import { readClaimPhoto, sendPhoto } from '../services/claimPhotoService.js'
+import { CLAIM_STAGES } from '../constants/domain.js'
+import { requiredEnum, requiredString } from '../utils/body.js'
 import { badRequest, notFound } from '../utils/httpError.js'
 import { intInRange, optionalEnum } from '../utils/query.js'
 
@@ -61,6 +64,45 @@ manufacturerRouter.post('/orders/:id/approve', async (req, res) => {
 manufacturerRouter.post('/orders/:id/reject', async (req, res) => {
   const reason = requiredString(req.body?.reason, 'reason', { maxLength: 300 })
   res.json(await rejectOrder(req.user, req.params.id, reason))
+})
+
+// Warranty Management: the network's claims and the decisions on them.
+manufacturerRouter.get('/claims/summary', async (req, res) => {
+  res.json(await getClaimDeskSummary(req.user))
+})
+
+// ?stage=submitted|underReview|approved|reimbursed|rejected &dealerId &search &limit &offset
+manufacturerRouter.get('/claims', async (req, res) => {
+  res.json(
+    await listNetworkClaims(req.user, {
+      stage: optionalEnum(req.query.stage, CLAIM_STAGES, 'stage'),
+      dealerId: typeof req.query.dealerId === 'string' && req.query.dealerId ? req.query.dealerId : undefined,
+      search: typeof req.query.search === 'string' ? req.query.search.trim() || undefined : undefined,
+      limit: intInRange(req.query.limit, { min: 1, max: 200, fallback: 25, name: 'limit' }),
+      offset: intInRange(req.query.offset, { min: 0, max: 1_000_000, fallback: 0, name: 'offset' }),
+    }),
+  )
+})
+
+manufacturerRouter.get('/claims/:id', async (req, res) => {
+  const claim = await getNetworkClaim(req.user, req.params.id)
+  if (!claim) throw notFound('Claim not found.')
+  res.json(claim)
+})
+
+// A claim photo (proof) of one of this manufacturer's dealers.
+manufacturerRouter.get('/claim-photos/:id', async (req, res) => {
+  const photo = await readClaimPhoto(req.user, req.params.id)
+  if (!photo) throw notFound('Photo not found.')
+  sendPhoto(res, photo)
+})
+
+// Move a claim one step forward. Body: { to, reason? } (reason required to reject)
+manufacturerRouter.post('/claims/:id/stage', async (req, res) => {
+  const body = req.body ?? {}
+  const to = requiredEnum(body.to, CLAIM_STAGES, 'to')
+  const reason = to === 'rejected' ? requiredString(body.reason, 'reason', { maxLength: 300 }) : null
+  res.json(await moveClaim(req.user, req.params.id, { to, reason }))
 })
 
 // Dealer claim insights (shown on Order Approvals): dealers whose warranty

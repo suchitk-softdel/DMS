@@ -70,6 +70,8 @@ export function describeLiveEvent(event) {
   switch (event.action) {
     case 'claim.submitted':
       return `New warranty claim ${event.id} from ${event.dealerName}`
+    case 'claim.updated':
+      return `Claim ${event.id} updated (${event.dealerName})`
     case 'registration.created':
       return `Warranty registered: ${event.id} (${event.dealerName})`
     case 'investigation.opened':
