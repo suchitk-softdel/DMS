@@ -16,7 +16,7 @@ import KpiGrid from '@/components/patterns/KpiGrid'
 import PageHeader from '@/components/ui/PageHeader'
 import RegisterWarrantyDialog from '@/components/warranty/RegisterWarrantyDialog'
 import SubmitClaimDialog from '@/components/warranty/SubmitClaimDialog'
-import { formatCurrency, formatDate, formatDayMonth, formatPercent } from '@/lib/format'
+import { formatDate, formatDayMonth, formatPercent } from '@/lib/format'
 import LiveBadge from '@/components/ui/LiveBadge'
 import { describeLiveEvent, useLiveEvents } from '@/lib/live'
 import { usePermissions } from '@/lib/rbac'
@@ -81,7 +81,7 @@ function buildKpis(summary) {
   ]
 }
 
-// FR-WAR-3: one short line per claim: Claim ID, Amount and Age (days in the
+// FR-WAR-3: one short line per claim: Claim ID and Age (days in the
 // current stage; paid date once reimbursed). The SKU and product show on hover.
 // isNew: arrived through a live update a moment ago (teal outline + "New").
 // Every waiting claim is shown in red; the days are bold once it is aging
@@ -111,7 +111,7 @@ function ClaimCard({ claim, agingDays, isNew = false }) {
         </Typography>
       )}
       <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'brand.navy' }}>{claim.id}</Typography>
-      <Typography sx={{ fontSize: 14, flexGrow: 1, textAlign: 'right' }}>{formatCurrency(claim.amount)}</Typography>
+      <Box sx={{ flexGrow: 1 }} />
       <Typography
         variant="caption"
         title={claim.stage === 'reimbursed' ? 'Paid on' : 'Days in this stage'}

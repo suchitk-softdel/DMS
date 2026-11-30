@@ -78,13 +78,14 @@ export async function listNetworkOrders(user, { queue = 'pending', dealerId, sea
 
 // -> { manufacturer, pending: { count, value, oldestDays }, approvedRecent, rejectedRecent,
 //      counts: { pending, approved, accepted, closed, fulfilled },
-//      network: { revenue: { value, orders }, pipeline: { value, orders }, dealers, activeDealers, claims },
+//      network: { revenue: { value, orders }, pipeline: { value, orders }, dealers, activeDealers, claims,
+//                 incentives: { earned, programs, dealersEarning } },
 //      dealers: [{ id, name, pending }],
 //      locations: [{ id, name, city, state, region, tier, status, latitude, longitude, pending }] }
 export async function getApprovalSummary(user, now = new Date()) {
   const where = networkWhere(user.manufacturerId)
   const since = new Date(now.getTime() - RECENT_DAYS * DAY_MS)
-  const [manufacturer, dealers, pending, oldest, groups, approvedRecent, rejectedRecent, byDealer, revenue, pipeline, claims] = await Promise.all([
+  const [manufacturer, dealers, pending, oldest, groups, approvedRecent, rejectedRecent, byDealer, revenue, pipeline, claims, incentives] = await Promise.all([
     prisma.manufacturer.findUnique({ where: { id: user.manufacturerId }, select: { id: true, name: true } }),
     prisma.dealer.findMany({ where: { manufacturerId: user.manufacturerId }, orderBy: { name: 'asc' }, select: { id: true, name: true, status: true, city: true, state: true, region: true, tier: true, latitude: true, longitude: true } }),
     prisma.order.aggregate({ where: { ...where, status: 'submitted' }, _count: { _all: true }, _sum: { total: true } }),
@@ -98,6 +99,8 @@ export async function getApprovalSummary(user, now = new Date()) {
     // Pipeline: quoted orders, waiting for the dealer to accept.
     prisma.order.aggregate({ where: { ...where, status: 'approved' }, _count: { _all: true }, _sum: { total: true } }),
     prisma.claim.count({ where: { dealer: { manufacturerId: user.manufacturerId } } }),
+    // Incentives: payout earned by the network's dealers across the programs.
+    prisma.incentiveProgress.findMany({ where: { dealer: { manufacturerId: user.manufacturerId } }, select: { dealerId: true, programId: true, earned: true } }),
   ])
   const byStatus = Object.fromEntries(groups.map((g) => [g.status, g._count._all]))
   const pendingByDealer = Object.fromEntries(byDealer.map((g) => [g.dealerId, g._count._all]))
@@ -126,6 +129,11 @@ export async function getApprovalSummary(user, now = new Date()) {
       dealers: dealers.length,
       activeDealers: dealers.filter((d) => d.status === 'active').length,
       claims,
+      incentives: {
+        earned: round2(incentives.reduce((sum, p) => sum + p.earned, 0)),
+        programs: new Set(incentives.map((p) => p.programId)).size,
+        dealersEarning: new Set(incentives.filter((p) => p.earned > 0).map((p) => p.dealerId)).size,
+      },
     },
     dealers: dealers.map((d) => ({ id: d.id, name: d.name, pending: pendingByDealer[d.id] ?? 0 })),
     // Dealer map: dealers that have a location.

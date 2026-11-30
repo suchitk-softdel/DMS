@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
 import {
   ACCEPTANCE_METHODS,
   CLAIM_STAGES,
@@ -15,9 +15,10 @@ import {
   listClaims,
   listRegistrations,
   listUnregisteredUnits,
-  previewSerialNumber,
   registerWarranty,
+  registrationCountsByProduct,
 } from '../services/claimService.js'
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, readClaimPhoto, saveClaimPhoto, sendPhoto } from '../services/claimPhotoService.js'
 import { getDealer360 } from '../services/dealer360Service.js'
 import { getHomeSummary } from '../services/homeService.js'
 import { listIncentives } from '../services/incentiveService.js'
@@ -191,15 +192,36 @@ dealerDataRouter.get('/claims', requireModule(MODULES.WARRANTY), async (req, res
   )
 })
 
-// File a claim against a registered unit. Body: { registrationId, amount, description }
+// File a claim against a registered unit.
+// Body: { registrationId, amount, description, photoIds } (1 to 5 photos uploaded first)
 dealerDataRouter.post('/claims', requireModule(MODULES.WARRANTY), async (req, res) => {
   const body = req.body ?? {}
+  const photoIds = requiredArray(body.photoIds, 'photoIds', { minLength: 1, maxLength: MAX_PHOTOS })
   const claim = await createClaim(req.user, {
     registrationId: requiredString(body.registrationId, 'registrationId', { maxLength: 40 }),
     amount: requiredNumber(body.amount, 'amount', { min: 1, max: 100000 }),
     description: requiredString(body.description, 'description', { maxLength: 500 }),
+    photoIds: photoIds.map((id) => requiredString(id, 'photoIds', { maxLength: 40 })),
   })
   res.status(201).json(claim)
+})
+
+// Upload one photo as proof for a claim: the raw image as the body
+// (Content-Type image/jpeg or image/png, at most 5 MB). -> { id, mimeType, size }
+dealerDataRouter.post(
+  '/claim-photos',
+  requireModule(MODULES.WARRANTY),
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: MAX_PHOTO_BYTES }),
+  async (req, res) => {
+    res.status(201).json(await saveClaimPhoto(req.user, req.body))
+  },
+)
+
+// A claim photo of this dealership.
+dealerDataRouter.get('/claim-photos/:id', requireModule(MODULES.WARRANTY), async (req, res) => {
+  const photo = await readClaimPhoto(req.user, req.params.id)
+  if (!photo) throw notFound('Photo not found.')
+  sendPhoto(res, photo)
 })
 
 // Equipment units of fulfilled orders that are not registered yet (Register Warranty).
@@ -207,19 +229,20 @@ dealerDataRouter.get('/registrations/pending', requireModule(MODULES.WARRANTY), 
   res.json(await listUnregisteredUnits(req.user.dealerId))
 })
 
-// The serial number the next registered unit will get, shown in the form as
-// soon as a unit is picked. -> { serialNumber: 'SN5002946' }
-dealerDataRouter.get('/registrations/next-serial', requireModule(MODULES.WARRANTY), async (req, res) => {
-  res.json({ serialNumber: await previewSerialNumber() })
+// Per product: registered units and how many can take a claim now (Submit Claim list).
+// -> [{ productId, registered, claimable }]
+dealerDataRouter.get('/registrations/by-product', requireModule(MODULES.WARRANTY), async (req, res) => {
+  res.json(await registrationCountsByProduct(req.user.dealerId))
 })
 
-// Register one installed unit. Body: { orderItemId }
-// The serial number (next SN number) and the install date (today) are set by
-// the system. The warranty runs from today (each product's warrantyYears, 1 year by default).
+// Register one installed unit. Body: { orderItemId, serialNumber }
+// The dealer types the serial number from the unit's nameplate (unique). The
+// install date is today; the warranty runs from it (each product's warrantyYears).
 dealerDataRouter.post('/registrations', requireModule(MODULES.WARRANTY), async (req, res) => {
   const body = req.body ?? {}
   const registration = await registerWarranty(req.user, {
     orderItemId: requiredNumber(body.orderItemId, 'orderItemId', { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true }),
+    serialNumber: requiredString(body.serialNumber, 'serialNumber', { maxLength: 40 }),
   })
   res.status(201).json(registration)
 })

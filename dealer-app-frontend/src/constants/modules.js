@@ -42,3 +42,6 @@ export const CLAIM_INSIGHTS_PATH = '/claim-insights'
 // - Order Details is the manufacturer's order list (approve or reject), with the
 //   same permission. Notification links and the order search open it.
 export const ORDER_DETAILS_PATH = '/order-details'
+// - Warranty Management is where the manufacturer decides dealers' warranty
+//   claims, with the same permission.
+export const WARRANTY_MANAGEMENT_PATH = '/warranty-management'

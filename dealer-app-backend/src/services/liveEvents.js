@@ -19,7 +19,7 @@ export const liveClientCount = () => clients.size
 
 // Pushes a warranty event to the dealer's users and its manufacturer
 // (investigation events: to the manufacturer only).
-// event: { action: 'claim.submitted' | 'registration.created' | 'investigation.opened' | 'investigation.closed',
+// event: { action: 'claim.submitted' | 'claim.updated' | 'registration.created' | 'investigation.opened' | 'investigation.closed',
 //          dealerId, id?, by? (user id) }
 // Never throws: a live update must not break the request that caused it.
 export async function publishWarrantyEvent({ action, dealerId, id = null, by = null }) {

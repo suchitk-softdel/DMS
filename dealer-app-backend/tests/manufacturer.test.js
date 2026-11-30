@@ -311,3 +311,89 @@ describe('Dealer claim insights (on Order Approvals)', () => {
     assert.equal((await desk.post(`/manufacturer/claim-insights/dealers/${target.id}/investigation`, { open: 'yes' })).status, 400)
   })
 })
+
+describe('Warranty Management (manufacturer claim desk)', () => {
+  test('only the manufacturer can open it', async () => {
+    const dealer = await signIn('dealer@demo.com')
+    assert.equal((await dealer.get('/manufacturer/claims')).status, 403)
+    assert.equal((await dealer.get('/manufacturer/claims/summary')).status, 403)
+  })
+
+  test('the summary counts match the network claims in the database', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    const { status, body } = await desk.get('/manufacturer/claims/summary')
+    assert.equal(status, 200)
+    const where = { dealer: { manufacturerId: desk.user.manufacturerId } }
+    for (const stage of ['submitted', 'underReview', 'approved', 'reimbursed', 'rejected']) {
+      assert.equal(body.counts[stage], await prisma.claim.count({ where: { ...where, stage } }), stage)
+    }
+    assert.equal(body.waiting, body.counts.submitted + body.counts.underReview)
+    assert.ok(body.aging <= body.waiting)
+    assert.equal(body.toReimburse.count, body.counts.approved)
+  })
+
+  test('the list filters by stage and the waiting list shows the longest wait first', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    const { body } = await desk.get('/manufacturer/claims?stage=submitted&limit=200')
+    assert.ok(body.items.length > 0)
+    assert.ok(body.items.every((c) => c.stage === 'submitted'))
+    const ages = body.items.map((c) => c.ageDays)
+    assert.deepEqual(ages, [...ages].sort((a, b) => b - a))
+    assert.equal((await desk.get('/manufacturer/claims?stage=nope')).status, 400)
+  })
+
+  test('a claim moves forward step by step and the dealer sees each step', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    const { body: list } = await desk.get('/manufacturer/claims?stage=submitted&limit=1')
+    const id = list.items[0].id
+    const dealerId = list.items[0].dealer.id
+
+    assert.equal((await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'approved' })).status, 400) // must be reviewed first
+    const review = await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'underReview' })
+    assert.equal(review.status, 200)
+    assert.equal(review.body.stage, 'underReview')
+    assert.deepEqual(review.body.nextStages, ['approved', 'rejected'])
+    const approve = await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'approved' })
+    assert.equal(approve.body.stage, 'approved')
+    const paid = await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'reimbursed' })
+    assert.equal(paid.body.stage, 'reimbursed')
+    assert.ok(paid.body.resolvedAt)
+    assert.equal((await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'approved' })).status, 400) // no step back
+
+    const row = await prisma.claim.findUnique({ where: { id } })
+    assert.equal(row.stage, 'reimbursed')
+    assert.equal(row.dealerId, dealerId)
+  })
+
+  test('rejecting needs a reason, and the dealer sees it', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    const { body: list } = await desk.get('/manufacturer/claims?stage=underReview&limit=1')
+    const id = list.items[0].id
+    assert.equal((await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'rejected' })).status, 400)
+    const rejected = await desk.post(`/manufacturer/claims/${id}/stage`, { to: 'rejected', reason: 'Damage not covered' })
+    assert.equal(rejected.status, 200)
+    assert.equal(rejected.body.rejectionReason, 'Damage not covered')
+
+    const owner = await prisma.user.findFirst({ where: { dealerId: list.items[0].dealer.id } })
+    const dealer = await signIn(owner.email)
+    const { body: claims } = await dealer.get('/claims')
+    const mine = claims.find((c) => c.id === id)
+    assert.equal(mine.stage, 'rejected')
+    assert.equal(mine.rejectionReason, 'Damage not covered')
+  })
+
+  test('two decisions at the same moment: one wins, the other gets 409', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    const { body: list } = await desk.get('/manufacturer/claims?stage=submitted&limit=1')
+    const id = list.items[0].id
+    const results = await Promise.all([desk.post(`/manufacturer/claims/${id}/stage`, { to: 'underReview' }), desk.post(`/manufacturer/claims/${id}/stage`, { to: 'underReview' })])
+    const statuses = results.map((r) => r.status).sort()
+    assert.ok(statuses[0] === 200 && (statuses[1] === 409 || statuses[1] === 400), statuses.join(','))
+  })
+
+  test('a claim of another manufacturer or an unknown claim is not found', async () => {
+    const desk = await signIn('manufacturer@demo.com')
+    assert.equal((await desk.get('/manufacturer/claims/CLM-0')).status, 404)
+    assert.equal((await desk.post('/manufacturer/claims/CLM-0/stage', { to: 'underReview' })).status, 404)
+  })
+})

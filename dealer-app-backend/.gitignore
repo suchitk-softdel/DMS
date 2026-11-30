@@ -19,3 +19,6 @@ db-view.html
 
 # Local database backups and CSV exports (contain data)
 backups/
+
+# Uploaded claim photos (proof); they belong to the local database
+uploads/
