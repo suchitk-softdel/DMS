@@ -72,7 +72,7 @@ export default function ClaimPhotoPicker({ photos, setPhotos, showError = false,
   const empty = photos.length === 0
   return (
     <Box>
-      <Typography sx={{ fontWeight: 600, color: showError && empty ? 'error.main' : 'text.primary' }}>Photos *</Typography>
+      <Typography sx={{ fontWeight: 600, color: showError && empty ? 'error.main' : 'text.primary' }}>Add attachment *</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
         1 to {MAX_PHOTOS} photos of the fault or the serial number label · JPG or PNG, up to 5 MB each
       </Typography>

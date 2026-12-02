@@ -77,14 +77,20 @@ async function dealerNotifications(user, now) {
       },
       orderBy: { reviewedAt: 'desc' },
       take: MAX_ITEMS,
-      select: { id: true, status: true, total: true, reviewedAt: true, rejectionReason: true },
+      select: { id: true, status: true, total: true, reviewedAt: true, rejectionReason: true, quoteNote: true, expectedDelivery: true },
     })
+    const day = (d) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' })
     for (const o of decided) {
+      const quoteParts = [
+        money(o.total),
+        o.expectedDelivery && `delivery by ${day(o.expectedDelivery)}`,
+        o.quoteNote ? `Note: ${o.quoteNote}` : 'review and accept',
+      ].filter(Boolean)
       items.push({
         id: `decided-${o.id}`,
         kind: o.status === 'approved' ? 'success' : 'error',
         title: o.status === 'approved' ? `Quote received for ${o.id}` : `${o.id} rejected by the manufacturer`,
-        detail: o.status === 'approved' ? `${money(o.total)} · review and accept` : `Reason: ${o.rejectionReason}`,
+        detail: o.status === 'approved' ? quoteParts.join(' · ') : `Reason: ${o.rejectionReason}`,
         at: o.reviewedAt,
         link: `/orders?order=${o.id}`,
       })

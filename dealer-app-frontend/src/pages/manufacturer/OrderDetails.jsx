@@ -35,7 +35,7 @@ import { getApprovalSummary, getNetworkOrders, getOrderDeskInsights } from '@/se
 // Order Approvals.
 
 // Status names from the order desk's point of view.
-const DESK_LABELS = { approved: 'Quoted', accepted: 'Accepted', declined: 'Declined by dealer', rejected: 'Rejected', fulfilled: 'Fulfilled' }
+const DESK_LABELS = { approved: 'Quoted', accepted: 'Accepted', declined: 'Declined by dealer', rejected: 'Rejected', fulfilled: 'Accepted' }
 const DAY_MS = 24 * 60 * 60 * 1000
 const daysWaiting = (date) => Math.floor((Date.now() - new Date(date)) / DAY_MS)
 
@@ -44,7 +44,6 @@ const QUEUES = [
   { value: 'pending', label: 'Waiting', count: (c) => c.pending },
   { value: 'approved', label: 'Quoted', count: (c) => c.approved },
   { value: 'accepted', label: 'Accepted', count: (c) => c.accepted },
-  { value: 'fulfilled', label: 'Fulfilled', count: (c) => c.fulfilled },
   { value: 'closed', label: 'Rejected / declined', count: (c) => c.closed },
 ]
 

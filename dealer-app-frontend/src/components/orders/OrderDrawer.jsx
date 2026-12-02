@@ -1,4 +1,5 @@
 import CloseIcon from '@mui/icons-material/Close'
+import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,7 +17,6 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import AsyncContent from '@/components/patterns/AsyncContent'
-import ConfirmDialog from '@/components/patterns/ConfirmDialog'
 import { hasPrices, NEXT_STEP, statusLabel, STEPS } from '@/components/orders/orderLabels'
 import ReasonDialog from '@/components/orders/ReasonDialog'
 import StatusChip from '@/components/ui/StatusChip'
@@ -36,7 +36,6 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
   const [state, setState] = useState({ order: null, loading: Boolean(orderId), error: null })
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState(null)
-  const [confirm, setConfirm] = useState(null) // the step waiting for confirmation
   const [declining, setDeclining] = useState(false) // declining the manufacturer's quote
 
   useEffect(() => {
@@ -53,6 +52,8 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
   const { order } = state
   const next = order ? (NEXT_STEP[order.status] ?? null) : null
   const steps = STEPS
+  // Older orders marked fulfilled show the whole flow as done.
+  const stepIndex = order?.status === 'fulfilled' ? steps.length - 1 : steps.indexOf(order?.status)
 
   const run = async (action) => {
     setBusy(true)
@@ -63,7 +64,6 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
       setActionError(e.message)
     } finally {
       setBusy(false)
-      setConfirm(null)
     }
   }
 
@@ -89,8 +89,6 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
       onOpenOrder(created.id)
     })
 
-  // Fulfilling adds the goods to stock and can't be undone, so ask first.
-  const onNext = () => (next.status === 'fulfilled' ? setConfirm(next) : advance())
 
   return (
     <Drawer
@@ -122,6 +120,17 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
                 <Typography color="text.secondary">Created {formatDate(order.createdAt)}</Typography>
               </Stack>
 
+              {order.expectedDelivery && ['approved', 'accepted', 'fulfilled'].includes(order.status) && (
+                <Alert severity="info" icon={<LocalShippingOutlined />}>
+                  <strong>Expected delivery:</strong> {formatDate(order.expectedDelivery)}
+                </Alert>
+              )}
+              {order.quoteNote && (
+                <Alert severity="info">
+                  <strong>Note from {order.reviewedBy?.name ?? 'the manufacturer'}:</strong> {order.quoteNote}
+                </Alert>
+              )}
+
               {order.status === 'declined' ? (
                 <Alert severity="error">
                   <strong>You declined the manufacturer's quote</strong>
@@ -133,9 +142,9 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
                   {order.reviewedAt ? ` on ${formatDate(order.reviewedAt)}` : ''}. Reason: {order.rejectionReason}
                 </Alert>
               ) : (
-                <Stepper activeStep={steps.indexOf(order.status)} alternativeLabel>
-                  {steps.map((s) => (
-                    <Step key={s} completed={steps.indexOf(s) <= steps.indexOf(order.status)}>
+                <Stepper activeStep={stepIndex} alternativeLabel>
+                  {steps.map((s, i) => (
+                    <Step key={s} completed={i <= stepIndex}>
                       <StepLabel>{statusLabel(order.type, s)}</StepLabel>
                     </Step>
                   ))}
@@ -153,7 +162,7 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
               {order.status === 'accepted' && (
                 <Alert severity="success">
                   You accepted the quote{order.dealerRespondedAt ? ` on ${formatDate(order.dealerRespondedAt)}` : ''}
-                  {order.dealerRespondedBy ? ` (${order.dealerRespondedBy.name})` : ''}. Mark it fulfilled when the goods arrive.
+                  {order.dealerRespondedBy ? ` (${order.dealerRespondedBy.name})` : ''}.
                 </Alert>
               )}
 
@@ -238,7 +247,7 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
             </>
           )}
           {next && (
-            <Button variant="contained" size="large" onClick={onNext} loading={busy}>
+            <Button variant="contained" size="large" onClick={advance} loading={busy}>
               {next.label}
             </Button>
           )}
@@ -260,16 +269,6 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
         error={declining ? actionError : null}
         onConfirm={(reason) => setStatus('declined', reason)}
         onCancel={() => setDeclining(false)}
-      />
-
-      <ConfirmDialog
-        open={Boolean(confirm)}
-        title={`Mark ${order?.id} as fulfilled?`}
-        message="The goods will be added to your stock. You can then register its equipment units for warranty. This can't be undone."
-        confirmLabel="Mark fulfilled"
-        loading={busy}
-        onConfirm={() => advance()}
-        onCancel={() => setConfirm(null)}
       />
     </Drawer>
   )

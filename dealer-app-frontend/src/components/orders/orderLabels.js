@@ -17,10 +17,10 @@ export const CATEGORY_LABELS = Object.freeze({
 // or declines the quote (its own buttons), then fulfils the accepted order.
 export const NEXT_STEP = Object.freeze({
   draft: { status: 'submitted', label: 'Send request to manufacturer' },
-  accepted: { status: 'fulfilled', label: 'Mark fulfilled' },
 })
 
-export const STEPS = Object.freeze(['draft', 'submitted', 'approved', 'accepted', 'fulfilled'])
+// The dealer's order flow ends when the quote is accepted (no Fulfilled step).
+export const STEPS = Object.freeze(['draft', 'submitted', 'approved', 'accepted'])
 
 export const STATUS_LABELS = Object.freeze({
   draft: 'Draft',
