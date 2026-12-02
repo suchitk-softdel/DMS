@@ -172,6 +172,8 @@ model Order {
   reviewedById        String?
   reviewedAt          DateTime?
   rejectionReason     String?
+  quoteNote           String? // the manufacturer's note to the dealer with the quote, e.g. low stock
+  expectedDelivery    DateTime? // delivery date the manufacturer promises with the quote
   // Quotes: proof of the customer's acceptance, recorded by the dealer.
   acceptanceMethod    String? // email | phone | signedCopy | inPerson
   acceptanceContact   String? // customer contact who accepted, e.g. "John Lee, Facilities Manager"

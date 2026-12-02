@@ -293,8 +293,16 @@ export function setDealerInvestigation(dealerId, open, note = null) {
   return mockError('Claim insights need the backend.')
 }
 
-export function approveOrder(orderId) {
-  if (!env.useMockData) return apiRequest(`/manufacturer/orders/${encodeURIComponent(orderId)}/approve`, { method: 'POST' })
+// lines (optional): [{ id, quantity, unitPrice }] as set by the order desk.
+// note (optional): message for the dealer, e.g. low stock.
+// deliveryDate: 'YYYY-MM-DD', the promised delivery date.
+export function approveOrder(orderId, lines, note, deliveryDate) {
+  if (!env.useMockData) {
+    return apiRequest(`/manufacturer/orders/${encodeURIComponent(orderId)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ ...(lines && { lines }), ...(note && { note }), ...(deliveryDate && { deliveryDate }) }),
+    })
+  }
   return mockError('Approving orders needs the backend.')
 }
 

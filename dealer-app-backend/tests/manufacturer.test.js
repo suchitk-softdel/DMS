@@ -226,6 +226,47 @@ describe('Order Approvals', () => {
     assert.equal(await prisma.warrantyRegistration.count({ where: { orderId: order.id } }), 0)
   })
 
+  test('the order desk can change quantity and price before sending the quote', async () => {
+    const dealer = await signIn('dealer@demo.com')
+    const desk = await signIn('manufacturer@demo.com')
+    const order = await newSubmittedOrder(dealer)
+    const { body: full } = await desk.get(`/manufacturer/orders/${order.id}`)
+    const line = full.items[0]
+    assert.equal(typeof line.product.unitPrice, 'number')
+
+    // Bad values and lines from another order are refused; nothing changes.
+    const url = `/manufacturer/orders/${order.id}/approve`
+    assert.equal((await desk.post(url, { lines: [{ id: line.id, quantity: 0, unitPrice: 100 }] })).status, 400)
+    assert.equal((await desk.post(url, { lines: [{ id: line.id, quantity: 2, unitPrice: -5 }] })).status, 400)
+    assert.equal((await desk.post(url, { lines: [{ id: 999999999, quantity: 2, unitPrice: 100 }] })).status, 400)
+    assert.equal((await desk.get(`/manufacturer/orders/${order.id}`)).body.status, 'submitted')
+
+    assert.equal((await desk.post(url, { note: 'x'.repeat(501) })).status, 400)
+    assert.equal((await desk.post(url, { note: 42 })).status, 400)
+
+    const isoDay = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+    assert.equal((await desk.post(url, { deliveryDate: '2026-13-45' })).status, 400)
+    assert.equal((await desk.post(url, { deliveryDate: isoDay(-5) })).status, 400)
+    assert.equal((await desk.post(url, { deliveryDate: isoDay(400) })).status, 400)
+
+    const note = 'Only 2 units in stock now; the last one ships next month.'
+    const deliveryDate = isoDay(7)
+    const approved = await desk.post(url, { lines: [{ id: line.id, quantity: 2, unitPrice: 1234.5 }], note: `  ${note} `, deliveryDate })
+    assert.equal(approved.status, 200)
+    assert.equal(approved.body.quoteNote, note)
+    assert.equal(approved.body.expectedDelivery.slice(0, 10), deliveryDate)
+    assert.equal(approved.body.items[0].quantity, 2)
+    assert.equal(approved.body.items[0].unitPrice, 1234.5)
+    assert.equal(approved.body.total, 2469)
+
+    // The dealer sees the changed quote.
+    const { body: seen } = await dealer.get(`/orders/${order.id}`)
+    assert.equal(seen.total, 2469)
+    assert.equal(seen.items[0].quantity, 2)
+    assert.equal(seen.quoteNote, note)
+    assert.equal(seen.expectedDelivery.slice(0, 10), deliveryDate)
+  })
+
   test('reject needs a reason, and the dealer sees it', async () => {
     const dealer = await signIn('sales@demo.com')
     const desk = await signIn('manufacturer@demo.com')

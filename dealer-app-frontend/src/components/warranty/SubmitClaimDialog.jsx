@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS } from '@/components/orders/orderLabels'
 import ClaimPhotoPicker from '@/components/warranty/ClaimPhotoPicker'
+import { formatDate } from '@/lib/format'
 import { getProducts, getRegistrationCounts, getRegistrations, submitClaim } from '@/services/dataService'
 
 const MIN_DESCRIPTION = 5
@@ -58,9 +59,30 @@ export default function SubmitClaimDialog({ onClose, onSubmitted }) {
       .catch((e) => setError(e.message))
   }, [])
 
+  // Registered units of the chosen product that can take a claim (under
+  // warranty, no open claim), filtered on the server by what is typed.
+  const [units, setUnits] = useState({ key: null, items: [] })
+  const [unit, setUnit] = useState(null)
+  const unitsKey = product ? `${product.id}|${serial.trim().toUpperCase()}` : null
+  useEffect(() => {
+    if (!product) return undefined
+    let cancelled = false
+    const key = `${product.id}|${serial.trim().toUpperCase()}`
+    const timer = setTimeout(() => {
+      getRegistrations({ productId: product.id, search: serial.trim() || undefined, limit: 100 })
+        .then((rows) => !cancelled && setUnits({ key, items: rows.filter((u) => !u.expired && !u.openClaimId) }))
+        .catch(() => !cancelled && setUnits({ key, items: [] }))
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [product, serial])
+  const unitsLoading = Boolean(product) && units.key !== unitsKey
+
   const problems = [
     !product && 'Choose the product.',
-    !serial.trim() && 'Enter the serial number.',
+    !unit && 'Choose the serial number of the registered unit.',
     description.trim().length < MIN_DESCRIPTION && 'Describe the problem.',
     photos.length === 0 && 'Add at least one photo as proof.',
     photos.some((p) => p.status === 'uploading') && 'Wait for the photos to finish uploading.',
@@ -73,14 +95,6 @@ export default function SubmitClaimDialog({ onClose, onSubmitted }) {
     setSaving(true)
     setError(null)
     try {
-      // The registered unit of the chosen product with exactly this serial number.
-      const typed = serial.trim().toUpperCase()
-      const units = await getRegistrations({ productId: product.id, search: typed, limit: 50 })
-      const unit = units.find((u) => u.serialNumber.toUpperCase() === typed)
-      if (!unit) {
-        setError(`${typed} is not a registered ${product.sku} unit.`)
-        return
-      }
       // Expired warranty or an open claim: the backend refuses with its own message.
       const claim = await submitClaim({
         registrationId: unit.id,
@@ -112,6 +126,8 @@ export default function SubmitClaimDialog({ onClose, onSubmitted }) {
             value={product}
             onChange={(_, value) => {
               setProduct(value)
+              setUnit(null)
+              setSerial('')
               setError(null)
             }}
             groupBy={(p) => CATEGORY_LABELS[p.category] ?? p.category}
@@ -145,17 +161,43 @@ export default function SubmitClaimDialog({ onClose, onSubmitted }) {
             )}
           />
 
-          <TextField
-            label="Serial number"
-            required
-            value={serial}
-            onChange={(e) => {
-              setSerial(e.target.value)
+          <Autocomplete
+            options={units.items}
+            value={unit}
+            onChange={(_, value) => {
+              setUnit(value)
               setError(null)
             }}
-            error={touched && !serial.trim()}
-            placeholder="e.g. SN000123"
-            slotProps={{ htmlInput: { maxLength: 40 } }}
+            inputValue={serial}
+            onInputChange={(_, value, reason) => {
+              if (reason !== 'reset') setSerial(value)
+            }}
+            filterOptions={(options) => options} // filtered on the server
+            disabled={!product}
+            loading={unitsLoading}
+            noOptionsText={serial.trim() ? `No ${product?.sku ?? ''} unit under warranty matches "${serial.trim()}"` : 'No unit under warranty'}
+            getOptionLabel={(u) => u.serialNumber}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            renderOption={({ key: _key, ...props }, u) => (
+              <li key={u.id} {...props}>
+                <Stack sx={{ width: '100%' }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{u.serialNumber}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Installed {formatDate(u.installDate)} · warranty until {formatDate(u.warrantyUntil)}
+                  </Typography>
+                </Stack>
+              </li>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Serial number"
+                required
+                error={touched && !unit}
+                placeholder={product ? 'Pick or type to search, e.g. SN5000411' : 'Choose the product first'}
+                helperText={unit ? `Installed ${formatDate(unit.installDate)} · warranty until ${formatDate(unit.warrantyUntil)}` : ' '}
+              />
+            )}
           />
 
           <TextField

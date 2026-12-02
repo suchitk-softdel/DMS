@@ -6,10 +6,12 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined'
 import SearchIcon from '@mui/icons-material/Search'
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined'
 import AppBar from '@mui/material/AppBar'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
@@ -25,10 +27,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import UserAvatar from '@/components/ui/UserAvatar'
 import { MODULE_PATHS, MODULES, ORDER_DETAILS_PATH, PUBLIC_PATHS } from '@/constants/modules'
 import { usePageHeader } from '@/lib/pageHeader'
-import { usePermissions } from '@/lib/rbac'
+import { getHomePath, usePermissions } from '@/lib/rbac'
 import { useLiveEvents } from '@/lib/live'
-import { getNotifications } from '@/services/dataService'
+import { getNotifications, login as loginRequest } from '@/services/dataService'
 import { signOut } from '@/store/slices/authSlice'
+import { AUTH_STORAGE_KEY } from '@/store/store'
 import { toggleNav } from '@/store/slices/uiSlice'
 
 // Notifications are refreshed on every page change and once a minute.
@@ -73,7 +76,7 @@ function useNotifications() {
 export default function TopBar() {
   const dispatch = useDispatch()
   const navigate = useNavigate()
-  const { user, can } = usePermissions()
+  const { user, can, roles } = usePermissions()
   const [query, setQuery] = useState('')
   // Orders screen for this user: the dealer's Orders or the manufacturer's Order Details.
   const ordersPath = can(MODULES.ORDERS)
@@ -96,6 +99,30 @@ export default function TopBar() {
   const [accountAnchor, setAccountAnchor] = useState(null)
   const [bellAnchor, setBellAnchor] = useState(null)
   const firstName = user?.name?.split(' ')[0] ?? ''
+
+  // TEMPORARY (demo only): one click to switch between the dealer and the
+  // manufacturer demo logins. Shown only for @demo.com accounts.
+  const isManufacturer = user?.organization?.type === 'manufacturer'
+  const showSwitch = Boolean(user?.email?.endsWith('@demo.com'))
+  const [switching, setSwitching] = useState(false)
+  // Signs in as the other account (the backend replaces the session cookie),
+  // saves the new user and reloads straight onto their home screen. A reload
+  // avoids the current page's access check firing for the new role, and
+  // starts the new user with clean screen and Copilot state.
+  const switchRole = async () => {
+    setSwitching(true)
+    try {
+      const next = await loginRequest(isManufacturer ? 'dealer@demo.com' : 'manufacturer@demo.com', 'demo123')
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next))
+      } catch {
+        // no storage: the session cookie is still set; the app asks to sign in
+      }
+      window.location.replace(getHomePath(roles, next.roleId))
+    } catch {
+      setSwitching(false)
+    }
+  }
 
   const handleLogout = () => {
     setAccountAnchor(null)
@@ -159,6 +186,24 @@ export default function TopBar() {
             sx={{ flexGrow: 1, fontSize: 15 }}
           />
         </Box>
+
+        {showSwitch && (
+          <Tooltip title={`Demo: sign in as the ${isManufacturer ? 'dealer' : 'manufacturer'}`}>
+            <Button
+              variant="outlined"
+              color="secondary"
+              onClick={switchRole}
+              loading={switching}
+              startIcon={<SwapHorizIcon />}
+              sx={{ flexShrink: 0, height: 44, borderRadius: 22, px: { xs: 1.5, sm: 2 }, fontWeight: 700, whiteSpace: 'nowrap' }}
+            >
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                Switch to&nbsp;
+              </Box>
+              {isManufacturer ? 'Dealer' : 'Manufacturer'}
+            </Button>
+          </Tooltip>
+        )}
 
         <Tooltip title="Notifications">
           <IconButton

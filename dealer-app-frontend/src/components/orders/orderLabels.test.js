@@ -23,8 +23,8 @@ describe('hasPrices (prices appear once the manufacturer quotes)', () => {
 describe('order flow', () => {
   test('dealer next steps', () => {
     expect(NEXT_STEP.draft.status).toBe('submitted')
-    expect(NEXT_STEP.accepted.status).toBe('fulfilled')
+    expect(NEXT_STEP.accepted).toBeUndefined() // the flow ends at Accepted
     expect(NEXT_STEP.submitted).toBeUndefined() // waiting for the manufacturer
   })
-  test('steps in order', () => expect(STEPS).toEqual(['draft', 'submitted', 'approved', 'accepted', 'fulfilled']))
+  test('steps in order', () => expect(STEPS).toEqual(['draft', 'submitted', 'approved', 'accepted']))
 })

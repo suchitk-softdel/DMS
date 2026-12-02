@@ -18,7 +18,8 @@ export const APPROVAL_QUEUES = Object.freeze(['pending', 'approved', 'accepted',
 const QUEUE_STATUS = {
   pending: 'submitted',
   approved: 'approved',
-  accepted: 'accepted',
+  // The order flow ends at Accepted; older orders marked fulfilled are listed here too.
+  accepted: { in: ['accepted', 'fulfilled'] },
   closed: { in: ['rejected', 'declined'] },
   fulfilled: 'fulfilled',
 }
@@ -35,6 +36,8 @@ const orderSelect = {
   updatedAt: true,
   reviewedAt: true,
   rejectionReason: true,
+  quoteNote: true,
+  expectedDelivery: true,
   dealerRespondedAt: true,
   declineReason: true,
   dealer: { select: { id: true, name: true, city: true, state: true, tier: true } },
@@ -118,7 +121,7 @@ export async function getApprovalSummary(user, now = new Date()) {
     counts: {
       pending: byStatus.submitted ?? 0,
       approved: byStatus.approved ?? 0,
-      accepted: byStatus.accepted ?? 0,
+      accepted: (byStatus.accepted ?? 0) + (byStatus.fulfilled ?? 0),
       closed: (byStatus.rejected ?? 0) + (byStatus.declined ?? 0),
       fulfilled: byStatus.fulfilled ?? 0,
     },
@@ -227,7 +230,7 @@ export async function getNetworkOrder(user, orderId) {
       dealerRespondedBy: { select: { name: true } },
       customer: { select: { name: true, type: true, city: true } },
       items: {
-        select: { id: true, quantity: true, unitPrice: true, product: { select: { id: true, sku: true, name: true, category: true } } },
+        select: { id: true, quantity: true, unitPrice: true, product: { select: { id: true, sku: true, name: true, category: true, unitPrice: true } } },
       },
     },
   })
@@ -238,23 +241,42 @@ export async function getNetworkOrder(user, orderId) {
 
 // Approve or reject a submitted order. Only orders still waiting can be
 // decided, so two people can't decide the same order twice. Approving sends
-// the dealer a quote: every line is priced at the current catalogue price.
-async function decide(user, orderId, status, reason) {
+// the dealer a quote. The order desk may change a line's quantity or price
+// (edits: [{ id, quantity, unitPrice }]); other lines keep their quantity and
+// get the current catalogue price.
+async function decide(user, orderId, status, reason, edits = [], note = null, deliveryDate = null) {
   const order = await prisma.order.findFirst({ where: { id: orderId, ...networkWhere(user.manufacturerId) } })
   if (!order) throw notFound('Order not found.')
   if (order.status !== 'submitted') throw badRequest(`Order ${order.id} is ${order.status}; only submitted orders can be approved or rejected.`)
+  if (new Set(edits.map((e) => e.id)).size !== edits.length) throw badRequest('Each order line can appear only once.')
 
   const now = new Date()
+  const changes = []
   const count = await prisma.$transaction(async (tx) => {
     let total = order.total
     if (status === 'approved') {
-      const lines = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { id: true, quantity: true, product: { select: { unitPrice: true } } } })
-      for (const line of lines) await tx.orderItem.update({ where: { id: line.id }, data: { unitPrice: line.product.unitPrice } })
-      total = Math.round(lines.reduce((sum, line) => sum + line.quantity * line.product.unitPrice, 0) * 100) / 100
+      const lines = await tx.orderItem.findMany({
+        where: { orderId: order.id },
+        select: { id: true, quantity: true, product: { select: { sku: true, unitPrice: true } } },
+      })
+      const editOf = new Map(edits.map((e) => [e.id, e]))
+      if (edits.some((e) => !lines.some((line) => line.id === e.id))) throw badRequest('One or more lines are not on this order.')
+      total = 0
+      for (const line of lines) {
+        const edit = editOf.get(line.id)
+        const quantity = edit?.quantity ?? line.quantity
+        const unitPrice = edit?.unitPrice ?? line.product.unitPrice
+        if (quantity !== line.quantity || unitPrice !== line.product.unitPrice) {
+          changes.push({ sku: line.product.sku, quantity: [line.quantity, quantity], unitPrice: [line.product.unitPrice, unitPrice] })
+        }
+        await tx.orderItem.update({ where: { id: line.id }, data: { quantity, unitPrice } })
+        total += quantity * unitPrice
+      }
+      total = Math.round(total * 100) / 100
     }
     const result = await tx.order.updateMany({
       where: { id: order.id, status: 'submitted' },
-      data: { status, total, reviewedById: user.id, reviewedAt: now, rejectionReason: reason ?? null, updatedAt: now },
+      data: { status, total, reviewedById: user.id, reviewedAt: now, rejectionReason: reason ?? null, quoteNote: status === 'approved' ? note : null, expectedDelivery: status === 'approved' ? deliveryDate : null, updatedAt: now },
     })
     if (result.count === 0) throw badRequest(`Order ${order.id} was already decided.`)
     return result.count
@@ -266,10 +288,11 @@ async function decide(user, orderId, status, reason) {
     action: 'order.status',
     entity: 'Order',
     entityId: order.id,
-    details: { from: 'submitted', to: status, ...(reason && { reason }) },
+    details: { from: 'submitted', to: status, ...(reason && { reason }), ...(changes.length && { changes }), ...(note && { note }), ...(deliveryDate && { deliveryDate: deliveryDate.toISOString().slice(0, 10) }) },
   })
   return getNetworkOrder(user, order.id)
 }
 
-export const approveOrder = (user, orderId) => decide(user, orderId, 'approved')
+export const approveOrder = (user, orderId, edits, note, deliveryDate) =>
+  decide(user, orderId, 'approved', undefined, edits, note, deliveryDate)
 export const rejectOrder = (user, orderId, reason) => decide(user, orderId, 'rejected', reason)

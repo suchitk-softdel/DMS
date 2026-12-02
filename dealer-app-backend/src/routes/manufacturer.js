@@ -14,7 +14,7 @@ import { getClaimInsights, setInvestigation } from '../services/claimInsightServ
 import { getClaimDeskSummary, getNetworkClaim, listNetworkClaims, moveClaim } from '../services/claimDeskService.js'
 import { readClaimPhoto, sendPhoto } from '../services/claimPhotoService.js'
 import { CLAIM_STAGES } from '../constants/domain.js'
-import { requiredEnum, requiredString } from '../utils/body.js'
+import { requiredArray, requiredEnum, requiredNumber, requiredString } from '../utils/body.js'
 import { badRequest, notFound } from '../utils/httpError.js'
 import { intInRange, optionalEnum } from '../utils/query.js'
 
@@ -55,10 +55,43 @@ manufacturerRouter.get('/orders/:id', async (req, res) => {
   res.json(order)
 })
 
-// Approve and send the dealer a quote at catalogue prices.
+// Approve and send the dealer a quote. Body (optional):
+//   lines: [{ id, quantity, unitPrice }] to change a line's quantity or price;
+//          lines left out keep their quantity and get the catalogue price.
+//   note:  a message for the dealer (e.g. low stock), up to 500 characters.
+//   deliveryDate: 'YYYY-MM-DD', the promised delivery date (today to 1 year ahead).
 manufacturerRouter.post('/orders/:id/approve', async (req, res) => {
-  res.json(await approveOrder(req.user, req.params.id))
+  const deliveryDate = parseDeliveryDate(req.body?.deliveryDate)
+  const rawNote = req.body?.note
+  if (rawNote != null && typeof rawNote !== 'string') throw badRequest('note must be text.')
+  const note = rawNote?.trim() ? requiredString(rawNote, 'note', { maxLength: 500 }) : null
+  const raw = req.body?.lines
+  const lines =
+    raw === undefined
+      ? []
+      : requiredArray(raw, 'lines', { minLength: 1, maxLength: 100 }).map((line, i) => ({
+          id: requiredNumber(line?.id, `lines[${i}].id`, { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true }),
+          quantity: requiredNumber(line?.quantity, `lines[${i}].quantity`, { min: 1, max: 500, integer: true }),
+          unitPrice: Math.round(requiredNumber(line?.unitPrice, `lines[${i}].unitPrice`, { min: 0.01, max: 1000000 }) * 100) / 100,
+        }))
+  res.json(await approveOrder(req.user, req.params.id, lines, note, deliveryDate))
 })
+
+// 'YYYY-MM-DD' -> Date at noon UTC (so it shows as the same day everywhere),
+// from today up to a year ahead. Missing -> null.
+function parseDeliveryDate(value) {
+  if (value == null || value === '') return null
+  const match = typeof value === 'string' && value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const date = match && new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12))
+  if (!date || date.toISOString().slice(0, 10) !== value) throw badRequest('deliveryDate must be a date (YYYY-MM-DD).')
+  const today = new Date()
+  const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  // A day of slack each way for time zones.
+  if (date.getTime() < todayUtc - 86400000 || date.getTime() > todayUtc + 367 * 86400000) {
+    throw badRequest('deliveryDate must be from today up to one year ahead.')
+  }
+  return date
+}
 
 // Body: { reason } (required, shown to the dealer)
 manufacturerRouter.post('/orders/:id/reject', async (req, res) => {

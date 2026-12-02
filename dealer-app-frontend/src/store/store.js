@@ -5,7 +5,7 @@ import copilotReducer from '@/store/slices/copilotSlice'
 import rolesReducer from '@/store/slices/rolesSlice'
 import uiReducer from '@/store/slices/uiSlice'
 
-const AUTH_STORAGE_KEY = 'dealerApp.auth.user'
+export const AUTH_STORAGE_KEY = 'dealerApp.auth.user'
 
 function loadPersistedUser() {
   try {
