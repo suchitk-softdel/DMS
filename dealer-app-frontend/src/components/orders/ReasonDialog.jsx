@@ -16,7 +16,7 @@ const MIN_REASON = 3
  * Asks for a reason before a "no" (e.g. declining a quote). Quick reasons
  * fill the text box; the reason is required. onConfirm(reason) when saved.
  */
-export default function ReasonDialog({ open, title, message, reasons = [], confirmLabel, busy = false, error = null, onConfirm, onCancel }) {
+export default function ReasonDialog({ open, title, message, reasons = [], confirmLabel, confirmColor = 'error', fieldLabel = 'Reason', busy = false, error = null, onConfirm, onCancel }) {
   const [reason, setReason] = useState('')
   const ok = reason.trim().length >= MIN_REASON
 
@@ -37,7 +37,7 @@ export default function ReasonDialog({ open, title, message, reasons = [], confi
           ))}
         </Stack>
         <TextField
-          label="Reason"
+          label={fieldLabel}
           required
           fullWidth
           multiline
@@ -58,7 +58,7 @@ export default function ReasonDialog({ open, title, message, reasons = [], confi
         <Button onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button variant="contained" color="error" onClick={() => onConfirm(reason.trim())} disabled={!ok || busy} loading={busy}>
+        <Button variant="contained" color={confirmColor} onClick={() => onConfirm(reason.trim())} disabled={!ok || busy} loading={busy}>
           {confirmLabel}
         </Button>
       </DialogActions>

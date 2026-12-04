@@ -121,6 +121,10 @@ export const statusColors = Object.freeze({
   inactive: 'default',
   rejected: 'error',
   cancelled: 'error',
+  // Customer proposals.
+  sent: 'warning',
+  expired: 'default',
+  installed: 'secondary',
   // Warranty claim stages.
   underReview: 'info',
   reimbursed: 'secondary',

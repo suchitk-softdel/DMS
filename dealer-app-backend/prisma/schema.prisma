@@ -73,6 +73,7 @@ model Dealer {
   registrations     WarrantyRegistration[]
   incentiveProgress IncentiveProgress[]
   opportunities     Opportunity[]
+  proposals         Proposal[]
 }
 
 // Role permissions are data, not code, so the Manufacturer Administrator can
@@ -106,6 +107,7 @@ model User {
   trainingProgress TrainingProgress[]
   auditLogs        AuditLog[]
   dealerSales      DealerSale[]
+  proposals        Proposal[]
 }
 
 // ---------------------------------------------------------------------------
@@ -113,16 +115,16 @@ model User {
 // ---------------------------------------------------------------------------
 
 model Product {
-  id        String @id
-  sku       String @unique
-  name      String
-  category  String // airConditioner | furnace | heatPump | airHandler | thermostat | indoorAirQuality | parts
-  unitPrice Float
-  unitCost  Float
-  packSize  Int    @default(1)
+  id            String @id
+  sku           String @unique
+  name          String
+  category      String // airConditioner | furnace | heatPump | airHandler | thermostat | indoorAirQuality | parts
+  unitPrice     Float
+  unitCost      Float
+  packSize      Int    @default(1)
   // Warranty length from the install date. Every product has 1 year by default;
   // change it per product here (no code change). Claims after it ends are refused.
-  warrantyYears Int @default(1)
+  warrantyYears Int    @default(1)
 
   orderItems    OrderItem[]
   sales         Sale[]
@@ -130,20 +132,23 @@ model Product {
   inventory     Inventory[]
   claims        Claim[]
   registrations WarrantyRegistration[]
+  proposalItems ProposalItem[]
 }
 
 model Customer {
-  id       String @id
+  id       String  @id
   dealerId String
   name     String
   type     String // residential | commercial
   city     String
+  phone    String? // contact number, entered on a proposal
 
   dealer        Dealer                 @relation(fields: [dealerId], references: [id])
   orders        Order[]
   claims        Claim[]
   registrations WarrantyRegistration[]
   opportunities Opportunity[]
+  proposals     Proposal[]
 
   @@index([dealerId])
 }
@@ -243,6 +248,7 @@ model DealerSale {
   basePrice    Float
   sellingPrice Float
   soldById     String?
+  proposalId   String? // set when the sale comes from a customer proposal marked installed
   createdAt    DateTime @default(now())
 
   dealer  Dealer  @relation(fields: [dealerId], references: [id])
@@ -250,6 +256,62 @@ model DealerSale {
   soldBy  User?   @relation(fields: [soldById], references: [id])
 
   @@index([dealerId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Customer proposals (dealer -> its customer)
+// ---------------------------------------------------------------------------
+
+// What the dealer offers a customer for their requirement: products, prices
+// and a validity date. The customer is not an app user, so the dealer records
+// the customer's answer. Flow (src/services/proposalService.js):
+//   draft -> sent -> accepted -> installed
+//                 -> rejected
+//                 -> changes requested (back to draft, revision + 1, sent again)
+//                 -> expired (no answer by validUntil)
+//   draft, sent or accepted -> cancelled
+// Stock only goes down when the proposal is marked installed. Until then the
+// units of accepted proposals count as "promised".
+model Proposal {
+  id              String    @id // e.g. PRP-1001
+  dealerId        String
+  customerId      String
+  createdById     String?
+  requirement     String // what the customer asked for, in the dealer's words
+  status          String // draft | sent | accepted | rejected | expired | installed | cancelled
+  revision        Int       @default(1) // + 1 each time the customer asks for changes
+  total           Float
+  sentAt          DateTime?
+  validUntil      DateTime? // sentAt + 30 days; still "sent" after it -> expired
+  decidedAt       DateTime? // when the dealer recorded the customer's answer
+  changeRequest   String? // what the customer asked to change (shown on the draft)
+  rejectionReason String?
+  cancelReason    String?
+  installedAt     DateTime? // install date at the customer's site (warranty starts here)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  dealer        Dealer                 @relation(fields: [dealerId], references: [id])
+  customer      Customer               @relation(fields: [customerId], references: [id])
+  createdBy     User?                  @relation(fields: [createdById], references: [id])
+  items         ProposalItem[]
+  registrations WarrantyRegistration[]
+
+  @@index([dealerId, status])
+}
+
+model ProposalItem {
+  id         Int    @id @default(autoincrement())
+  proposalId String
+  productId  String
+  quantity   Int
+  unitPrice  Float // the dealer's selling price to the customer (above the base price)
+
+  proposal      Proposal               @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  product       Product                @relation(fields: [productId], references: [id])
+  registrations WarrantyRegistration[]
+
+  @@index([proposalId])
 }
 
 // ---------------------------------------------------------------------------
@@ -275,52 +337,59 @@ model Inventory {
 // Warranty & Claims (SRS 3.7)
 // ---------------------------------------------------------------------------
 
-// One row per installed equipment unit, traced back to the order line it was
-// sold on: Order -> OrderItem -> WarrantyRegistration -> Claim.
+// One row per installed equipment unit. It comes either from a customer
+// proposal marked installed (Proposal -> ProposalItem -> registration, the
+// normal way) or, as a backup, from a fulfilled manufacturer order line
+// (Order -> OrderItem -> registration). Exactly one of the two links is set.
 model WarrantyRegistration {
-  id           String   @id
-  dealerId     String
-  orderId      String
-  orderItemId  Int
-  productId    String
-  customerId   String? // past demo data only; new orders have no customer (dealer <-> manufacturer)
-  serialNumber String   @unique
-  installDate  DateTime
-  createdAt    DateTime
+  id             String   @id
+  dealerId       String
+  orderId        String?
+  orderItemId    Int?
+  proposalId     String?
+  proposalItemId Int?
+  productId      String
+  customerId     String?
+  serialNumber   String   @unique
+  installDate    DateTime
+  createdAt      DateTime
 
-  dealer    Dealer    @relation(fields: [dealerId], references: [id])
-  order     Order     @relation(fields: [orderId], references: [id])
-  orderItem OrderItem @relation(fields: [orderItemId], references: [id])
-  product   Product   @relation(fields: [productId], references: [id])
-  customer  Customer? @relation(fields: [customerId], references: [id])
-  claims    Claim[]
+  dealer       Dealer        @relation(fields: [dealerId], references: [id])
+  order        Order?        @relation(fields: [orderId], references: [id])
+  orderItem    OrderItem?    @relation(fields: [orderItemId], references: [id])
+  proposal     Proposal?     @relation(fields: [proposalId], references: [id])
+  proposalItem ProposalItem? @relation(fields: [proposalItemId], references: [id])
+  product      Product       @relation(fields: [productId], references: [id])
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  claims       Claim[]
 
   @@index([dealerId])
   @@index([orderId])
+  @@index([proposalId])
 }
 
 // A claim is always against a registered unit, so it links to the
-// registration and to the original order.
+// registration and to the original order (empty for units sold on a proposal).
 model Claim {
-  id             String    @id // e.g. CLM-20431
-  dealerId       String
-  registrationId String
-  orderId        String
-  productId      String
-  customerId     String? // past demo data only; new orders have no customer (dealer <-> manufacturer)
-  serialNumber   String
-  amount         Float
-  description    String
-  stage          String // submitted | underReview | approved | reimbursed | rejected
-  filedAt        DateTime
-  stageChangedAt DateTime // "Age" on the kanban card = days since this (FR-WAR-3)
-  resolvedAt     DateTime?
+  id              String       @id // e.g. CLM-20431
+  dealerId        String
+  registrationId  String
+  orderId         String?
+  productId       String
+  customerId      String? // past demo data only; new orders have no customer (dealer <-> manufacturer)
+  serialNumber    String
+  amount          Float
+  description     String
+  stage           String // submitted | underReview | approved | reimbursed | rejected
+  filedAt         DateTime
+  stageChangedAt  DateTime // "Age" on the kanban card = days since this (FR-WAR-3)
+  resolvedAt      DateTime?
   rejectionReason String? // the manufacturer's reason when it rejects the claim
   photos          ClaimPhoto[] // proof uploaded by the dealer (1 to 5 images)
 
   dealer       Dealer               @relation(fields: [dealerId], references: [id])
   registration WarrantyRegistration @relation(fields: [registrationId], references: [id])
-  order        Order                @relation(fields: [orderId], references: [id])
+  order        Order?               @relation(fields: [orderId], references: [id])
   product      Product              @relation(fields: [productId], references: [id])
   customer     Customer?            @relation(fields: [customerId], references: [id])
 
