@@ -25,12 +25,25 @@ import { listIncentives } from '../services/incentiveService.js'
 import { getInventoryOverview, listInventory } from '../services/inventoryService.js'
 import { listOpportunities } from '../services/opportunityService.js'
 import { getPlaceOrders, placeOrder } from '../services/placeOrderService.js'
+import {
+  cancelProposal,
+  createProposal,
+  CUSTOMER_TYPES,
+  decideProposal,
+  getProposal,
+  getProposalProducts,
+  installProposal,
+  listProposals,
+  PROPOSAL_STATUSES,
+  sendProposal,
+  updateProposal,
+} from '../services/proposalService.js'
 import { getOrdersSummary } from '../services/orderInsightService.js'
 import { createOrder, getOrder, listOrders, ORDER_SORT_FIELDS, ORDER_STAGES, updateOrderStatus } from '../services/orderService.js'
 import { listSales, monthlySalesTotals } from '../services/salesService.js'
 import { getTrainingOverview } from '../services/trainingService.js'
 import { requiredArray, requiredEnum, requiredNumber, requiredString } from '../utils/body.js'
-import { forbidden, notFound } from '../utils/httpError.js'
+import { badRequest, forbidden, notFound } from '../utils/httpError.js'
 import { intInRange, optionalEnum, optionalMonth } from '../utils/query.js'
 
 // Every route here returns data for the signed-in user's own dealership only.
@@ -58,8 +71,8 @@ dealerDataRouter.get('/products', async (_req, res) => {
   res.json(await listProducts())
 })
 
-// Customers of this dealership (for new quotes and orders). ?search=name
-dealerDataRouter.get('/customers', requireModule(MODULES.ORDERS), async (req, res) => {
+// Customers of this dealership (for new proposals). ?search=name
+dealerDataRouter.get('/customers', requireModule(MODULES.ORDERS, MODULES.PLACE_ORDERS), async (req, res) => {
   res.json(
     await listCustomers(req.user.dealerId, {
       search: typeof req.query.search === 'string' ? req.query.search.trim() || undefined : undefined,
@@ -178,6 +191,117 @@ dealerDataRouter.post('/place-orders', requireModule(MODULES.PLACE_ORDERS), asyn
     sellingPrice: Math.round(requiredNumber(body.sellingPrice, 'sellingPrice', { min: 0.01, max: 1000000 }) * 100) / 100,
   })
   res.status(201).json(sale)
+})
+
+// Customer proposals: the dealer offers its customer products and prices ------
+// Same permission as Place Orders (selling to customers).
+const optionalText = (value, name, maxLength) =>
+  typeof value === 'string' && value.trim() ? requiredString(value, name, { maxLength }) : null
+
+const proposalItems = (items) =>
+  requiredArray(items, 'items', { maxLength: 30 }).map((item, i) => ({
+    productId: requiredString(item?.productId, `items[${i}].productId`, { maxLength: 40 }),
+    quantity: requiredNumber(item?.quantity, `items[${i}].quantity`, { min: 1, max: 500, integer: true }),
+    unitPrice: requiredNumber(item?.unitPrice, `items[${i}].unitPrice`, { min: 0.01, max: 1000000 }),
+  }))
+
+// 'YYYY-MM-DD' -> that day at 00:00 UTC.
+function requiredDay(value, name) {
+  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null
+  if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw badRequest(`${name} must be a date (YYYY-MM-DD).`)
+  return date
+}
+
+// -> { proposals, counts, value, promisedUnits, validDays }. ?status= (or closed), ?search=
+dealerDataRouter.get('/proposals', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  res.json(
+    await listProposals(req.user.dealerId, {
+      status: optionalEnum(req.query.status, [...PROPOSAL_STATUSES, 'closed'], 'status'),
+      search: typeof req.query.search === 'string' ? req.query.search.trim() || undefined : undefined,
+    }),
+  )
+})
+
+// Products to offer, with stock, units promised on accepted proposals and free units.
+// Before /proposals/:id so "products" is not read as a proposal number.
+dealerDataRouter.get('/proposals/products', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  res.json(await getProposalProducts(req.user.dealerId))
+})
+
+dealerDataRouter.get('/proposals/:id', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  const proposal = await getProposal(req.user.dealerId, req.params.id)
+  if (!proposal) throw notFound('Proposal not found.')
+  res.json(proposal)
+})
+
+// New draft. Body: { customer: { id } | { name, type, city, phone? }, requirement, items: [{ productId, quantity, unitPrice }] }
+dealerDataRouter.post('/proposals', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  const body = req.body ?? {}
+  const raw = body.customer && typeof body.customer === 'object' ? body.customer : {}
+  const customer =
+    typeof raw.id === 'string' && raw.id.trim()
+      ? { id: raw.id.trim(), phone: optionalText(raw.phone, 'customer.phone', 30) }
+      : {
+          name: requiredString(raw.name, 'customer.name', { maxLength: 120 }),
+          type: requiredEnum(raw.type, CUSTOMER_TYPES, 'customer.type'),
+          city: requiredString(raw.city, 'customer.city', { maxLength: 80 }),
+          phone: optionalText(raw.phone, 'customer.phone', 30),
+        }
+  const proposal = await createProposal(req.user, {
+    customer,
+    requirement: requiredString(body.requirement, 'requirement', { maxLength: 1000 }),
+    items: proposalItems(body.items),
+  })
+  res.status(201).json(proposal)
+})
+
+// Change a draft. Body: { requirement, items }
+dealerDataRouter.put('/proposals/:id', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  const body = req.body ?? {}
+  res.json(
+    await updateProposal(req.user, req.params.id, {
+      requirement: requiredString(body.requirement, 'requirement', { maxLength: 1000 }),
+      items: proposalItems(body.items),
+    }),
+  )
+})
+
+// Draft -> sent (shared with the customer).
+dealerDataRouter.post('/proposals/:id/send', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  res.json(await sendProposal(req.user, req.params.id))
+})
+
+// The customer's answer. Body: { decision: accepted|rejected|changes, note? }
+// rejected needs the reason, changes needs what to change.
+dealerDataRouter.post('/proposals/:id/decision', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  const body = req.body ?? {}
+  const decision = requiredEnum(body.decision, ['accepted', 'rejected', 'changes'], 'decision')
+  res.json(await decideProposal(req.user, req.params.id, decision, optionalText(body.note, 'note', 500)))
+})
+
+// Body: { reason }
+dealerDataRouter.post('/proposals/:id/cancel', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  res.json(await cancelProposal(req.user, req.params.id, requiredString(req.body?.reason, 'reason', { maxLength: 300 })))
+})
+
+// Accepted -> installed: stock goes down, the sale is recorded and the
+// warranty of each equipment unit is registered.
+// Body: { installDate: 'YYYY-MM-DD', serials: [{ itemId, serialNumbers: ['SN...'] }] }
+dealerDataRouter.post('/proposals/:id/install', requireModule(MODULES.PLACE_ORDERS), async (req, res) => {
+  const body = req.body ?? {}
+  const serials = Array.isArray(body.serials) ? body.serials : []
+  if (serials.length > 30) throw badRequest('serials must have at most 30 entries.')
+  res.json(
+    await installProposal(req.user, req.params.id, {
+      installDate: requiredDay(body.installDate, 'installDate'),
+      serials: serials.map((entry, i) => ({
+        itemId: requiredNumber(entry?.itemId, `serials[${i}].itemId`, { min: 1, max: Number.MAX_SAFE_INTEGER, integer: true }),
+        serialNumbers: requiredArray(entry?.serialNumbers, `serials[${i}].serialNumbers`, { minLength: 0, maxLength: 500 }).map((s, j) =>
+          requiredString(s, `serials[${i}].serialNumbers[${j}]`, { maxLength: 40 }),
+        ),
+      })),
+    }),
+  )
 })
 
 // Warranty & Claims (SRS 3.7) -------------------------------------------------

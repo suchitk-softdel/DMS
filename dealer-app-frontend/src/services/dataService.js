@@ -347,6 +347,46 @@ export function placeOrder(input) {
   return mockError('Placing orders needs the backend.')
 }
 
+// Customer proposals: the dealer offers its customer products and prices.
+// -> { proposals: [{ id, status, revision, requirement, total, customer, units, lines, sentAt, validUntil, ... }],
+//      counts: { draft, sent, accepted, installed, rejected, expired, cancelled, closed }, value, promisedUnits, validDays }
+export function getProposals(filters) {
+  if (!env.useMockData) return apiRequest(`/proposals${toQuery(filters)}`)
+  return mockResponse({ proposals: [], counts: {}, value: {}, promisedUnits: 0, validDays: 30 })
+}
+
+// Products to offer -> [{ productId, sku, name, category, basePrice, equipment, onHand, onOrder, promised, free }]
+export function getProposalProducts() {
+  if (!env.useMockData) return apiRequest('/proposals/products')
+  return mockResponse([])
+}
+
+// One proposal with customer, lines (items) and, once installed, registrations.
+export function getProposal(id) {
+  if (!env.useMockData) return apiRequest(`/proposals/${encodeURIComponent(id)}`)
+  return mockError(`Proposal ${id} not found.`)
+}
+
+// input: { customer: { id } | { name, type, city, phone? }, requirement, items: [{ productId, quantity, unitPrice }] }
+export function createProposal(input) {
+  if (!env.useMockData) return apiRequest('/proposals', { method: 'POST', body: JSON.stringify(input) })
+  return mockError('Proposals need the backend.')
+}
+
+// Changes a draft. input: { requirement, items }
+export function updateProposal(id, input) {
+  if (!env.useMockData) return apiRequest(`/proposals/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(input) })
+  return mockError('Proposals need the backend.')
+}
+
+// action: send | decision | cancel | install, with its body:
+//   decision { decision: accepted|rejected|changes, note? }, cancel { reason },
+//   install { installDate: 'YYYY-MM-DD', serials: [{ itemId, serialNumbers }] }
+export function proposalAction(id, action, body = {}) {
+  if (!env.useMockData) return apiRequest(`/proposals/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: JSON.stringify(body) })
+  return mockError('Proposals need the backend.')
+}
+
 // Inventory (SRS 3.5) -> [{ onHand, onOrder, reorderPoint, updatedAt, product }]
 export function getInventory() {
   if (!env.useMockData) return apiRequest('/inventory')

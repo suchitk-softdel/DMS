@@ -34,6 +34,6 @@ export function listCustomers(dealerId, { search, limit }) {
     where: { dealerId, ...(search && { name: { contains: search } }) },
     orderBy: { name: 'asc' },
     take: limit,
-    select: { id: true, name: true, type: true, city: true },
+    select: { id: true, name: true, type: true, city: true, phone: true },
   })
 }

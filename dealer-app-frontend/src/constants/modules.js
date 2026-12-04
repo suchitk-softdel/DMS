@@ -45,3 +45,6 @@ export const ORDER_DETAILS_PATH = '/order-details'
 // - Warranty Management is where the manufacturer decides dealers' warranty
 //   claims, with the same permission.
 export const WARRANTY_MANAGEMENT_PATH = '/warranty-management'
+// - Proposals is where the dealer offers its customers products and prices and
+//   marks the job installed. Same permission as Place Orders (selling to customers).
+export const PROPOSALS_PATH = '/proposals'

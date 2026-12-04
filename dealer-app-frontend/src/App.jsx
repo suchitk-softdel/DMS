@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { useDispatch } from 'react-redux'
 import { Route, Routes } from 'react-router-dom'
 import PageLoader from '@/components/common/PageLoader'
-import { CLAIM_INSIGHTS_PATH, COPILOT_PATH, MODULE_PATHS, MODULES, ORDER_DETAILS_PATH, PUBLIC_PATHS, WARRANTY_MANAGEMENT_PATH } from '@/constants/modules'
+import { CLAIM_INSIGHTS_PATH, COPILOT_PATH, MODULE_PATHS, MODULES, ORDER_DETAILS_PATH, PROPOSALS_PATH, PUBLIC_PATHS, WARRANTY_MANAGEMENT_PATH } from '@/constants/modules'
 import MainLayout from '@/layouts/MainLayout'
 import ProtectedRoute from '@/routes/ProtectedRoute'
 import { verifySession } from '@/store/slices/authSlice'
@@ -17,6 +17,7 @@ const Copilot = lazy(() => import('@/pages/dealer/Copilot'))
 const Dealer360 = lazy(() => import('@/pages/dealer/Dealer360'))
 const Orders = lazy(() => import('@/pages/dealer/Orders'))
 const PlaceOrders = lazy(() => import('@/pages/dealer/PlaceOrders'))
+const Proposals = lazy(() => import('@/pages/dealer/Proposals'))
 const Inventory = lazy(() => import('@/pages/dealer/Inventory'))
 const Warranty = lazy(() => import('@/pages/dealer/Warranty'))
 const OrderApprovals = lazy(() => import('@/pages/manufacturer/OrderApprovals'))
@@ -30,6 +31,7 @@ const MODULE_ROUTES = [
   { path: MODULE_PATHS[MODULES.DEALER_360], moduleKey: MODULES.DEALER_360, Page: Dealer360 },
   { path: MODULE_PATHS[MODULES.ORDERS], moduleKey: MODULES.ORDERS, Page: Orders },
   { path: MODULE_PATHS[MODULES.PLACE_ORDERS], moduleKey: MODULES.PLACE_ORDERS, Page: PlaceOrders },
+  { path: PROPOSALS_PATH, moduleKey: MODULES.PLACE_ORDERS, Page: Proposals },
   { path: MODULE_PATHS[MODULES.INVENTORY], moduleKey: MODULES.INVENTORY, Page: Inventory },
   { path: MODULE_PATHS[MODULES.WARRANTY], moduleKey: MODULES.WARRANTY, Page: Warranty },
   // Manufacturer login only.
