@@ -7,6 +7,7 @@ export const CATEGORY_LABELS = Object.freeze({
   airHandler: 'Air handlers',
   thermostat: 'Thermostats & controls',
   indoorAirQuality: 'Indoor air quality',
+  testInstruments: 'Test instruments',
   parts: 'Service parts',
 })
 

@@ -71,6 +71,7 @@ const CATEGORY_ADJECTIVE = {
   airHandler: 'air handler',
   thermostat: 'thermostat',
   indoorAirQuality: 'indoor air quality',
+  testInstruments: 'test instrument',
   parts: 'parts',
 }
 

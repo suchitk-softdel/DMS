@@ -75,7 +75,7 @@ export function getOrder(dealerId, orderId) {
           id: true,
           quantity: true,
           unitPrice: true,
-          product: { select: { id: true, sku: true, name: true, category: true } },
+          product: { select: { id: true, sku: true, name: true, imageUrl: true, category: true } },
         },
       },
     },

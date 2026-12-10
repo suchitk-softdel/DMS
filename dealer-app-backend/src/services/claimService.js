@@ -9,7 +9,7 @@ import { publishWarrantyEvent } from './liveEvents.js'
 const OPEN_STAGES = ['submitted', 'underReview']
 
 const CLAIM_INCLUDE = {
-  product: { select: { id: true, sku: true, name: true } },
+  product: { select: { id: true, sku: true, name: true, imageUrl: true } },
   customer: { select: { id: true, name: true } },
   photos: { select: { id: true }, orderBy: { createdAt: 'asc' } },
 }
@@ -97,7 +97,7 @@ export async function listRegistrations(dealerId, { search, productId, limit }, 
       proposalId: true, // units installed for a customer on a proposal
       customer: { select: { name: true } },
       installDate: true,
-      product: { select: { id: true, sku: true, name: true, unitPrice: true, warrantyYears: true } },
+      product: { select: { id: true, sku: true, name: true, imageUrl: true, unitPrice: true, warrantyYears: true } },
       claims: { where: { stage: { in: ACTIVE_CLAIM_STAGES } }, select: { id: true }, take: 1 },
     },
   })
@@ -121,7 +121,7 @@ export async function listUnregisteredUnits(dealerId) {
       id: true,
       quantity: true,
       order: { select: { id: true, updatedAt: true } },
-      product: { select: { id: true, sku: true, name: true, warrantyYears: true } },
+      product: { select: { id: true, sku: true, name: true, imageUrl: true, warrantyYears: true } },
       _count: { select: { registrations: true } },
     },
   })
@@ -192,7 +192,7 @@ export async function registerWarranty(user, input, now = new Date()) {
         installDate,
         createdAt: now,
       },
-      select: { id: true, serialNumber: true, orderId: true, installDate: true, product: { select: { id: true, sku: true, name: true, warrantyYears: true } } },
+      select: { id: true, serialNumber: true, orderId: true, installDate: true, product: { select: { id: true, sku: true, name: true, imageUrl: true, warrantyYears: true } } },
     })
   } catch (error) {
     // Registered by someone else at the same moment (unique serial number).

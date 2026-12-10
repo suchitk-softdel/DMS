@@ -13,6 +13,7 @@ import StatusChip from '@/components/ui/StatusChip'
 import { CLAIM_STAGE_LABELS } from '@/components/warranty/claimLabels'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { claimPhotoUrl, getNetworkClaim, moveNetworkClaim } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 const CLAIM_REJECTION_REASONS = ['Warranty expired', 'Damage not covered', 'Installation fault', 'Not enough information', 'Duplicate claim']
 
@@ -30,7 +31,7 @@ function Field({ label, children }) {
       <Typography variant="body2" color="text.secondary">
         {label}
       </Typography>
-      <Typography sx={{ fontWeight: 600 }}>{children}</Typography>
+      <Typography component="div" sx={{ fontWeight: 600 }}>{children}</Typography>
     </Box>
   )
 }
@@ -112,7 +113,12 @@ export default function ClaimReviewDrawer({ claimId, onClose, onMoved }) {
                 </Field>
                 <Field label="Claim amount">{formatCurrency(claim.amount)}</Field>
                 <Field label="Product">
-                  {claim.product.sku} · {claim.product.name}
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                    <ProductImage product={claim.product} size={48} />
+                    <span>
+                      {claim.product.sku} · {claim.product.name}
+                    </span>
+                  </Stack>
                 </Field>
                 <Field label="Serial number">{claim.serialNumber}</Field>
                 <Field label="Installed">{claim.installDate ? formatDate(claim.installDate) : '—'}</Field>

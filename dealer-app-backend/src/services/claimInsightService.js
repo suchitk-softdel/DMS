@@ -60,7 +60,7 @@ export async function getClaimInsights(manufacturerId, now = new Date()) {
         amount: true,
         stage: true,
         filedAt: true,
-        product: { select: { sku: true, name: true } },
+        product: { select: { sku: true, name: true, imageUrl: true } },
         registration: { select: { installDate: true } },
       },
     }),

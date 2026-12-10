@@ -36,6 +36,7 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import { useToast } from '@/lib/toast'
 import { getProposal, proposalAction } from '@/services/dataService'
 import { selectCurrentUser } from '@/store/slices/authSlice'
+import ProductImage from '@/components/ui/ProductImage'
 
 const money = (value) => formatCurrency(value, { decimals: 2 })
 
@@ -259,10 +260,15 @@ export default function ProposalDrawer({ proposalId, onClose, onChanged }) {
                     {proposal.items.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {item.product.name}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <ProductImage product={item.product} size={36} />
+                            <Box>
+                              <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {item.product.name}
+                              </Typography>
+                            </Box>
+                          </Box>
                           {serialsOf(item.id).length > 0 && (
                             <Typography variant="caption" color="text.secondary">
                               Serials: {serialsOf(item.id).map((r) => r.serialNumber).join(', ')}

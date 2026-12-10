@@ -131,6 +131,7 @@ export const CATEGORY_WORDS = {
   airHandler: ['air handler', 'air handlers'],
   thermostat: ['thermostat', 'thermostats', 'controls'],
   indoorAirQuality: ['indoor air quality', 'iaq', 'filters', 'filter', 'humidifier', 'humidifiers'],
+  testInstruments: ['test instrument', 'test instruments', 'instruments', 'fieldpiece', 'clamp meter', 'clamp meters', 'manifold', 'manifolds'],
   parts: ['parts', 'part', 'spares', 'spare parts', 'components'],
 }
 
@@ -141,6 +142,7 @@ export const CATEGORY_LABELS = {
   airHandler: 'Air handlers',
   thermostat: 'Thermostats',
   indoorAirQuality: 'Indoor air quality',
+  testInstruments: 'Test instruments',
   parts: 'Parts',
 }
 

@@ -38,6 +38,7 @@ import { MODULE_PATHS, MODULES } from '@/constants/modules'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { useAsyncData } from '@/lib/useAsyncData'
 import { getInventoryOverview } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Inventory dashboard (SRS 3.5) in three tabs:
 //   Overview - one stock alert, 4 operational cards, pricing summary, product insights
@@ -82,6 +83,7 @@ const TYPE_LABEL = {
   airHandler: 'Air Handler',
   thermostat: 'Controls',
   indoorAirQuality: 'Air Quality',
+  testInstruments: 'Test Instrument',
   parts: 'Part',
 }
 const shortType = (product) => {
@@ -363,6 +365,7 @@ function StockList({ products, category, stockFilter, onStockFilter, selectedId,
       key: p.product.id,
       label: p.product.sku,
       sublabel: p.product.name,
+      icon: <ProductImage product={p.product} size={32} />,
       value: p.onHand,
       color: p.status === 'ok' ? C.teal : C.red,
       flag:
@@ -440,6 +443,11 @@ function GreyBox({ label, value }) {
 function ProductDetails({ item, months }) {
   return (
     <SectionCard title="Product details" sx={cardSx}>
+      {item.product.imageUrl && (
+        <Box sx={{ mb: 1.5 }}>
+          <ProductImage product={item.product} size={120} />
+        </Box>
+      )}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <Typography sx={{ fontFamily: 'Arial, sans-serif', fontWeight: 700, fontSize: 20, color: C.navy }}>{item.product.sku}</Typography>
         {item.status !== 'ok' && (
@@ -644,7 +652,7 @@ function ProductTrends({ view, asOf, onView }) {
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onView(p.product.id))}
             sx={{
               display: 'grid',
-              gridTemplateColumns: '28px 1fr 56px 72px',
+              gridTemplateColumns: '28px 40px 1fr 56px 72px',
               alignItems: 'center',
               columnGap: 1.5,
               minHeight: 56,
@@ -657,6 +665,7 @@ function ProductTrends({ view, asOf, onView }) {
             }}
           >
             <Typography sx={{ fontWeight: 700, color: C.muted }}>{index + 1}</Typography>
+            <ProductImage product={p.product} />
             <Box sx={{ minWidth: 0 }}>
               <Typography noWrap sx={{ fontWeight: 700, color: C.navy }}>
                 {p.product.sku}

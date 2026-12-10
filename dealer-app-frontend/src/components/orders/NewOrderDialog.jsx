@@ -17,6 +17,7 @@ import { useTheme } from '@mui/material/styles'
 import { useEffect, useMemo, useState } from 'react'
 import { CATEGORY_LABELS } from '@/components/orders/orderLabels'
 import { createOrder, getProducts } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 const MAX_QUANTITY = 500
 // Row keys; a counter works everywhere (crypto.randomUUID needs HTTPS outside localhost).
@@ -96,9 +97,12 @@ export default function NewOrderDialog({ open, onClose, onCreated }) {
                     isOptionEqualToValue={(a, b) => a.id === b.id}
                     renderOption={({ key: _key, ...props }, p) => (
                       <li key={p.id} {...props}>
-                        <span>
-                          <strong>{p.sku}</strong> {p.name}
-                        </span>
+                        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                          <ProductImage product={p} size={36} />
+                          <span>
+                            <strong>{p.sku}</strong> {p.name}
+                          </span>
+                        </Stack>
                       </li>
                     )}
                     renderInput={(params) => <TextField {...params} label="Product" size="small" />}

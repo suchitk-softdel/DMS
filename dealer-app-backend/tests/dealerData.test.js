@@ -113,7 +113,7 @@ describe('Product catalogue (/products)', () => {
     const { status, body } = await principal.get('/products')
     assert.equal(status, 200)
     assert.equal(body.length, await prisma.product.count())
-    const keys = ['category', 'id', 'name', 'packSize', 'sku', 'unitPrice']
+    const keys = ['category', 'id', 'imageUrl', 'name', 'packSize', 'sku', 'unitPrice']
     for (const p of body) assert.deepEqual(Object.keys(p).sort(), keys)
     const order = body.map((p) => `${p.category}|${p.sku}`)
     assert.deepEqual(order, [...order].sort())

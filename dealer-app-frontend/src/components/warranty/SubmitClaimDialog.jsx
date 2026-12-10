@@ -16,10 +16,11 @@ import { CATEGORY_LABELS } from '@/components/orders/orderLabels'
 import ClaimPhotoPicker from '@/components/warranty/ClaimPhotoPicker'
 import { formatDate } from '@/lib/format'
 import { getProducts, getRegistrationCounts, getRegistrations, submitClaim } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 const MIN_DESCRIPTION = 5
 // Only serialised equipment has warranty registrations (and so claims).
-const EQUIPMENT_CATEGORIES = ['airConditioner', 'heatPump', 'furnace', 'airHandler']
+const EQUIPMENT_CATEGORIES = ['airConditioner', 'heatPump', 'furnace', 'airHandler', 'testInstruments']
 
 /**
  * Submit Claim (FR-WAR-1): the product, the serial number typed by the user,
@@ -137,9 +138,12 @@ export default function SubmitClaimDialog({ onClose, onSubmitted }) {
             renderOption={({ key: _key, ...props }, p) => (
               <li key={p.id} {...props}>
                 <Stack direction="row" spacing={1.5} sx={{ width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>
-                    <strong>{p.sku}</strong> {p.name}
-                  </span>
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                    <ProductImage product={p} size={36} />
+                    <span>
+                      <strong>{p.sku}</strong> {p.name}
+                    </span>
+                  </Stack>
                   <Chip
                     size="small"
                     variant={p.claimable ? 'filled' : 'outlined'}

@@ -25,6 +25,7 @@ import { REJECTION_REASONS } from '@/components/orders/orderLabels'
 import StatusChip from '@/components/ui/StatusChip'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { approveOrder, getNetworkOrder, rejectOrder } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 const MIN_REASON = 3
 const MAX_QTY = 500
@@ -267,10 +268,15 @@ export default function ApprovalDrawer({ orderId, onClose, onDecided }) {
                       return (
                         <TableRow key={item.id}>
                           <TableCell>
-                            <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
-                            <Typography variant="body2" color="text.secondary">
-                              {item.product.name}
-                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              <ProductImage product={item.product} size={36} />
+                              <Box>
+                                <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {item.product.name}
+                                </Typography>
+                              </Box>
+                            </Box>
                           </TableCell>
                           {editable ? (
                             <>
@@ -395,10 +401,15 @@ export default function ApprovalDrawer({ orderId, onClose, onDecided }) {
                   return (
                     <TableRow key={item.id}>
                       <TableCell>
-                        <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {item.product.name}
-                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          <ProductImage product={item.product} size={32} />
+                          <Box>
+                            <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {item.product.name}
+                            </Typography>
+                          </Box>
+                        </Box>
                       </TableCell>
                       <TableCell align="right">{item.quantity}</TableCell>
                       <TableCell align="right" sx={qtyChanged ? changedSx : undefined}>

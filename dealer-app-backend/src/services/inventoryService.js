@@ -8,7 +8,7 @@ export async function listInventory(dealerId) {
   const rows = await prisma.inventory.findMany({
     where: { dealerId },
     orderBy: { product: { sku: 'asc' } },
-    include: { product: { select: { id: true, sku: true, name: true, category: true, unitPrice: true, unitCost: true } } },
+    include: { product: { select: { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true, unitCost: true } } },
   })
   return rows.map(({ id: _id, dealerId: _d, productId: _p, ...row }) => row)
 }
@@ -55,7 +55,7 @@ export async function getInventoryOverview(dealerId, now = new Date()) {
       where: { dealerId },
       orderBy: { product: { sku: 'asc' } },
       include: {
-        product: { select: { id: true, sku: true, name: true, category: true, unitPrice: true, unitCost: true, warrantyYears: true } },
+        product: { select: { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true, unitCost: true, warrantyYears: true } },
       },
     }),
     prisma.sale.findMany({

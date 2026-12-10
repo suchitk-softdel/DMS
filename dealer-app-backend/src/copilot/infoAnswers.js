@@ -28,6 +28,7 @@ const CATEGORY_SINGULAR = {
   airHandler: 'air handler',
   thermostat: 'thermostat',
   indoorAirQuality: 'indoor air quality product',
+  testInstruments: 'test instrument',
   parts: 'part',
 }
 const singularLabel = (filters) => (filters.sku ? filters.sku : filters.category ? CATEGORY_SINGULAR[filters.category] : null)

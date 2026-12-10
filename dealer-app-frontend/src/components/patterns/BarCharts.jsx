@@ -35,7 +35,8 @@ function TipContent({ title, lines = [] }) {
 
 /**
  * Horizontal bars, one row per item, sorted by the caller.
- * rows: [{ key, label, sublabel?, value, color?, marker?, flag?: ReactNode, tip: { title, lines } }]
+ * rows: [{ key, label, sublabel?, icon?: ReactNode, value, color?, marker?, flag?: ReactNode, tip: { title, lines } }]
+ *   icon:   small picture before the label (e.g. the product photo), hidden on phones.
  *   color:  bar colour (theme path or hex), default primary; e.g. red when low.
  *   marker: a value drawn as a thin tick on the bar (e.g. the reorder point).
  *   flag:   small status element shown after the value (icon + text, never colour alone).
@@ -94,15 +95,18 @@ export function HBarChart({ rows, formatValue = String, markerLabel, valueLabel,
                 '&:hover .hbar, &:focus-visible .hbar': { filter: 'brightness(0.9)' },
               }}
             >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 600 }}>
-                  {row.label}
-                </Typography>
-                {row.sublabel && (
-                  <Typography noWrap variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' }, lineHeight: 1.2 }}>
-                    {row.sublabel}
+              <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+                {row.icon && <Box sx={{ display: { xs: 'none', sm: 'block' }, flexShrink: 0 }}>{row.icon}</Box>}
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontSize: 13.5, fontWeight: 600 }}>
+                    {row.label}
                   </Typography>
-                )}
+                  {row.sublabel && (
+                    <Typography noWrap variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' }, lineHeight: 1.2 }}>
+                      {row.sublabel}
+                    </Typography>
+                  )}
+                </Box>
               </Box>
               <Box sx={{ position: 'relative', height: 14 }}>
                 <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'action.hover', borderRadius: BAR_RADIUS }} />

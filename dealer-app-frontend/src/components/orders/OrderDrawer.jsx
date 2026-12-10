@@ -22,6 +22,7 @@ import ReasonDialog from '@/components/orders/ReasonDialog'
 import StatusChip from '@/components/ui/StatusChip'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { createOrder, getOrder, updateOrderStatus } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 /**
  * Side panel with one order request to the manufacturer: lines, quote total,
@@ -191,10 +192,15 @@ export default function OrderDrawer({ orderId, onClose, onChanged, onOpenOrder }
                     {order.items.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {item.product.name}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <ProductImage product={item.product} size={36} />
+                            <Box>
+                              <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{item.product.sku}</Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {item.product.name}
+                              </Typography>
+                            </Box>
+                          </Box>
                         </TableCell>
                         <TableCell align="right">{item.quantity}</TableCell>
                         {hasPrices(order) && (

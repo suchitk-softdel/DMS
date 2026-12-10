@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
 import { formatDate } from '@/lib/format'
 import { getUnregisteredUnits, registerWarranty } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Serial number as printed on the nameplate: 4 to 30 letters, digits or dashes
 // (the backend checks the same rule and that it isn't registered yet).
@@ -109,7 +110,8 @@ export default function RegisterWarrantyDialog({ onClose, onRegistered }) {
               getOptionLabel={(u) => `${u.orderId} · ${u.product.sku} — ${u.product.name}`}
               isOptionEqualToValue={(a, b) => a.orderItemId === b.orderItemId}
               renderOption={({ key: _key, ...props }, u) => (
-                <li key={u.orderItemId} {...props}>
+                <li key={u.orderItemId} {...props} style={{ ...props.style, gap: 12 }}>
+                  <ProductImage product={u.product} size={36} />
                   <Box>
                     <Typography sx={{ fontSize: 15 }}>
                       <strong>{u.product.sku}</strong> {u.product.name}
