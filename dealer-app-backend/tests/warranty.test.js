@@ -76,8 +76,8 @@ const newSerial = () => `TEST-${process.pid}-${(serialCount += 1)}`
 
 // A fulfilled order with 2 furnaces and 1 thermostat (not serialised equipment).
 async function fulfilledOrder(dealer, desk) {
-  const furnace = await prisma.product.findFirst({ where: { category: 'furnace' }, orderBy: { sku: 'asc' } })
-  const thermostat = await prisma.product.findFirst({ where: { category: 'thermostat' } })
+  const furnace = await prisma.product.findFirst({ where: { category: 'clampMeters' }, orderBy: { sku: 'asc' } })
+  const thermostat = await prisma.product.findFirst({ where: { category: 'thermometers' } })
   const created = await dealer.post('/orders', {
     type: 'order',
     status: 'submitted',

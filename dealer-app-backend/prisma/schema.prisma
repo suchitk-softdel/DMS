@@ -118,7 +118,7 @@ model Product {
   id            String @id
   sku           String @unique
   name          String
-  category      String // airConditioner | furnace | heatPump | airHandler | thermostat | indoorAirQuality | testInstruments | parts
+  category      String // clampMeters | manifolds | jobLink | vacuumRecovery | leakDetectors | scales | airflow | electricalTesters | thermometers | combustion | accessories
   unitPrice     Float
   unitCost      Float
   packSize      Int    @default(1)

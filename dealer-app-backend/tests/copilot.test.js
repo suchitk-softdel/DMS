@@ -96,10 +96,10 @@ describe('Copilot answers match independently calculated values, for every deale
     }
   })
 
-  test('furnace units sold in Q4 2025', async () => {
+  test('clamp meter units sold in Q4 2025', async () => {
     for (const { id } of dealers) {
-      const answer = await ask(id, 'how many furnaces did we sell in Q4 2025')
-      assert.ok(answer.text.includes(`sold ${count(await unitsOf(id, 'furnace', Q4_2025))} furnaces`), `${id}: ${answer.text}`)
+      const answer = await ask(id, 'how many clamp meters did we sell in Q4 2025')
+      assert.ok(answer.text.includes(`sold ${count(await unitsOf(id, 'clampMeters', Q4_2025))} clamp meters`), `${id}: ${answer.text}`)
     }
   })
 
@@ -191,14 +191,14 @@ describe('Understanding different wordings', () => {
 
 describe('Follow-up questions', () => {
   test('topic, period and filters carry over', async () => {
-    const first = await ask('d-1001', 'furnace sales last year')
-    assert.equal(first.understood, 'Revenue · Furnaces · 2025')
+    const first = await ask('d-1001', 'clamp meter sales last year')
+    assert.equal(first.understood, 'Revenue · Clamp meters · 2025')
     const second = await ask('d-1001', 'and the year before?', ALL_MODULES, first.context)
-    assert.equal(second.understood, 'Revenue · Furnaces · 2024')
-    const third = await ask('d-1001', 'what about heat pumps', ALL_MODULES, second.context)
-    assert.equal(third.understood, 'Revenue · Heat pumps · 2024')
+    assert.equal(second.understood, 'Revenue · Clamp meters · 2024')
+    const third = await ask('d-1001', 'what about vacuum pumps', ALL_MODULES, second.context)
+    assert.equal(third.understood, 'Revenue · Vacuum and recovery tools · 2024')
     const fourth = await ask('d-1001', 'by month', ALL_MODULES, third.context)
-    assert.equal(fourth.understood, 'Revenue · Heat pumps · by month · 2024')
+    assert.equal(fourth.understood, 'Revenue · Vacuum and recovery tools · by month · 2024')
   })
 })
 
@@ -275,18 +275,18 @@ describe('Data coverage', () => {
 })
 
 describe('Stock, prices, averages, installs, training and pipeline', () => {
-  test('furnaces in stock', async () => {
+  test('clamp meters in stock', async () => {
     for (const { id } of dealers) {
-      const rows = await prisma.inventory.findMany({ where: { dealerId: id, product: { category: 'furnace' } } })
+      const rows = await prisma.inventory.findMany({ where: { dealerId: id, product: { category: 'clampMeters' } } })
       const onHand = rows.reduce((sum, r) => sum + r.onHand, 0)
-      const answer = await ask(id, 'how many furnaces are in stock?')
-      assert.ok(answer.text.startsWith(`You have ${count(onHand)} furnaces in stock`), `${id}: ${answer.text}`)
+      const answer = await ask(id, 'how many clamp meters are in stock?')
+      assert.ok(answer.text.startsWith(`You have ${count(onHand)} clamp meters in stock`), `${id}: ${answer.text}`)
     }
   })
 
   test('list price of a product', async () => {
-    const product = await prisma.product.findUnique({ where: { sku: 'FN-H96-80' } })
-    const answer = await ask('d-1001', 'what is the price of FN-H96-80')
+    const product = await prisma.product.findUnique({ where: { sku: 'SC640' } })
+    const answer = await ask('d-1001', 'what is the price of SC640')
     assert.ok(answer.text.includes(money(product.unitPrice)), answer.text)
   })
 

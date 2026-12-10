@@ -232,7 +232,7 @@ export default function ProposalEditor({ proposal = null, onClose, onSaved }) {
               minRows={2}
               required
               label="What does the customer need?"
-              placeholder="e.g. Cool a 3-bedroom house, about 1,800 sq ft; replace the old furnace"
+              placeholder="e.g. Kit out 3 new service technicians: wireless manifold, clamp meter and vacuum pump"
               value={requirement}
               onChange={(e) => setRequirement(e.target.value)}
               error={touched && requirement.trim().length < 3}

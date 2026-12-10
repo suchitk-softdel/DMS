@@ -20,7 +20,7 @@ import ProductImage from '@/components/ui/ProductImage'
 
 const MIN_DESCRIPTION = 5
 // Only serialised equipment has warranty registrations (and so claims).
-const EQUIPMENT_CATEGORIES = ['airConditioner', 'heatPump', 'furnace', 'airHandler', 'testInstruments']
+const EQUIPMENT_CATEGORIES = ['clampMeters', 'manifolds', 'jobLink', 'vacuumRecovery', 'leakDetectors', 'scales', 'airflow', 'electricalTesters', 'combustion']
 
 /**
  * Submit Claim (FR-WAR-1): the product, the serial number typed by the user,

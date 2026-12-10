@@ -18,7 +18,7 @@ export const TRAINING_DATA = {
     'revenue trend over the last 12 months',
     'how are sales going',
     'what did we make in sales in q3',
-    'income from furnaces',
+    'income from clamp meters',
     'top selling products',
     'best sellers',
     'how much did we invoice',
@@ -45,11 +45,11 @@ export const TRAINING_DATA = {
   units: [
     'how many units did i sell',
     'units sold last year',
-    'what quantity of furnaces did we sell',
+    'what quantity of clamp meters did we sell',
     'how many pieces sold this month',
     'sales volume by product',
-    'number of heat pumps sold',
-    'how many air conditioners did we move',
+    'number of vacuum pumps sold',
+    'how many probes did we move',
     'unit sales trend',
   ],
   orders: [

@@ -65,14 +65,17 @@ const periodPhrase = (period) => (period.kind === 'all' ? 'overall' : `in ${peri
 
 // Category as a describing word: "furnace sales" (the plural is used for "36 furnaces").
 const CATEGORY_ADJECTIVE = {
-  airConditioner: 'air conditioner',
-  heatPump: 'heat pump',
-  furnace: 'furnace',
-  airHandler: 'air handler',
-  thermostat: 'thermostat',
-  indoorAirQuality: 'indoor air quality',
-  testInstruments: 'test instrument',
-  parts: 'parts',
+  clampMeters: 'clamp meter',
+  manifolds: 'manifold',
+  jobLink: 'Job Link probe',
+  vacuumRecovery: 'vacuum and recovery',
+  leakDetectors: 'leak detector',
+  scales: 'refrigerant scale',
+  airflow: 'airflow',
+  electricalTesters: 'electrical tester',
+  thermometers: 'thermometer',
+  combustion: 'combustion analyzer',
+  accessories: 'accessories',
 }
 
 // "1 claims" -> "1 claim": count words read better in the singular for 1.
@@ -455,7 +458,7 @@ export function forecastAnswer(forecast) {
       ? { value: `${atRisk.length} ${atRisk.length === 1 ? 'product' : 'products'}`, caption: 'likely to run short in the next 30 days' }
       : { value: `${expected} units`, caption: 'expected demand, fully covered by stock' },
     actions: [{ label: 'Reorder now', module: MODULES.ORDERS, action: 'createOrder' }], // opens the new order form
-    suggestions: ['Which products sold the most last month?', 'Show furnace revenue by month', 'What is my health score?'],
+    suggestions: ['Which products sold the most last month?', 'Show clamp meter revenue by month', 'What is my health score?'],
   }
 }
 
@@ -486,7 +489,7 @@ export function incentivesAnswer(programs) {
     tags: ['Incentive programs'],
     highlight: closest ? { value: `${closest.percentToNext}%`, caption: `to the next "${closest.name}" milestone` } : null,
     actions: [], // the Incentives screen is no longer in the app
-    suggestions: ['How many heat pumps did I sell this year?', 'Show my revenue by month', 'What is my health score?'],
+    suggestions: ['How many vacuum pumps did I sell this year?', 'Show my revenue by month', 'What is my health score?'],
   }
 }
 

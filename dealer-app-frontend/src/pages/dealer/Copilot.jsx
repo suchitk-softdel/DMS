@@ -51,7 +51,7 @@ const TOPICS = [
     title: 'Stock & forecast',
     icon: Inventory2OutlinedIcon,
     module: MODULES.INVENTORY,
-    questions: ['What should I stock next month?', 'How many furnaces are in stock?', 'What is the price of FN-H96-80?'],
+    questions: ['What should I stock next month?', 'How many clamp meters are in stock?', 'What is the price of SC640?'],
   },
 ]
 
@@ -73,13 +73,13 @@ const SUGGESTED_PROMPTS = [
   { text: 'How many claims were rejected last year?', module: MODULES.WARRANTY },
   { text: 'Which product has the most claims?', module: MODULES.WARRANTY },
   { text: 'What should I stock next month?', module: MODULES.INVENTORY },
-  { text: 'How many furnaces are in stock?', module: MODULES.INVENTORY },
+  { text: 'How many clamp meters are in stock?', module: MODULES.INVENTORY },
   { text: 'What is my inventory value?', module: MODULES.INVENTORY },
-  { text: 'How many furnaces did we sell in Q4 2025?', module: MODULES.DEALER_360 },
+  { text: 'How many clamp meters did we sell in Q4 2025?', module: MODULES.DEALER_360 },
   { text: 'What is my average order value?', module: MODULES.ORDERS },
   { text: 'How many units did we install last year?', module: MODULES.WARRANTY },
   { text: 'What is the average claim amount?', module: MODULES.WARRANTY },
-  { text: 'What is the price of FN-H96-80?', module: MODULES.HOME },
+  { text: 'What is the price of SC640?', module: MODULES.HOME },
   { text: 'How many years of data do we have?', module: MODULES.HOME },
   { text: 'How many dealers are in the network?', module: MODULES.HOME },
 ]

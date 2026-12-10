@@ -65,7 +65,7 @@ There are **two roles: Dealer and Manufacturer**. All logins use the password `d
 | ----------------------- | ------------ | ---------------------------- |
 | `dealer@demo.com`       | Dealer       | Summit Comfort Heating & Air |
 | `dealer2@demo.com`      | Dealer       | Coastal Climate Solutions    |
-| `manufacturer@demo.com` | Manufacturer | Aerovance Climate Systems    |
+| `manufacturer@demo.com` | Manufacturer | Fieldpiece Instruments       |
 
 Each role sees only its own screens, and each dealer sees only its own data.
 
@@ -77,12 +77,16 @@ Each role sees only its own screens, and each dealer sees only its own data.
 ## Demo data
 
 The app runs on **2 years of fixed, connected demo data** (1 Nov 2024 – 15 Nov 2026) for the
-fictional manufacturer **Aerovance Climate Systems** and its 6 dealers. All names are fictional.
+manufacturer **Fieldpiece Instruments** and its 6 dealers. The catalogue is the 72 Fieldpiece models from the
+Warranty Management System (WMS), each with a product photo in `dealer-app-frontend/public/products/`. Dealer,
+user and customer names are fictional, and prices are demo values. The data was converted from the earlier HVAC
+equipment catalogue by `dealer-app-backend/scripts/convert-to-fieldpiece.js`: every figure keeps the same
+proportions, so growth, health scores and forecasts are unchanged.
 
 | Data                   | Amount  |
 | ---------------------- | ------- |
 | Dealers / users        | 6 / 35 dealer users + 1 manufacturer user |
-| Products / customers   | 40 / 390 |
+| Products / customers   | 72 (40 with sales history) / 390 |
 | Purchase orders        | ~1,045 (plus ~350 quotes) |
 | Warranty registrations | 6,432   |
 | Warranty claims        | 100     |

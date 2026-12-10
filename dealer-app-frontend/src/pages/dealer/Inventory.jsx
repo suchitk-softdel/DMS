@@ -77,14 +77,17 @@ const pctText = (value) => `${value > 0 ? '+' : ''}${Math.round(value)}%`
 
 // Short product type + size for plain-language notes, e.g. "Heat Pump, 3 Ton".
 const TYPE_LABEL = {
-  airConditioner: 'Air Conditioner',
-  heatPump: 'Heat Pump',
-  furnace: 'Gas Furnace',
-  airHandler: 'Air Handler',
-  thermostat: 'Controls',
-  indoorAirQuality: 'Air Quality',
-  testInstruments: 'Test Instrument',
-  parts: 'Part',
+  clampMeters: 'Clamp Meter',
+  manifolds: 'Manifold',
+  jobLink: 'Job Link Probe',
+  vacuumRecovery: 'Vacuum & Recovery',
+  leakDetectors: 'Leak Detector',
+  scales: 'Refrigerant Scale',
+  airflow: 'Airflow Tool',
+  electricalTesters: 'Electrical Tester',
+  thermometers: 'Thermometer',
+  combustion: 'Combustion Analyzer',
+  accessories: 'Accessory',
 }
 const shortType = (product) => {
   const size = product.name.match(/\d+(?:\.\d+)? Ton|\d+k BTU|\d+ Zones?/)?.[0]
