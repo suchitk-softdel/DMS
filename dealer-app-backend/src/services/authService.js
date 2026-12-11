@@ -43,11 +43,19 @@ export function createSessionToken(user) {
   return jwt.sign({ sub: user.id }, env.sessionSecret, { expiresIn: `${env.sessionTtlHours}h` })
 }
 
-export function sessionCookieOptions() {
+// Browsers drop Secure cookies sent over plain http, so by default the flag
+// follows the request's protocol (see COOKIE_SECURE in config/env.js).
+function isSecureCookie(req) {
+  if (env.cookieSecure === 'true') return true
+  if (env.cookieSecure === 'false') return false
+  return Boolean(req?.secure)
+}
+
+export function sessionCookieOptions(req) {
   return {
     httpOnly: true, // not readable from browser JavaScript
     sameSite: 'lax',
-    secure: env.isProd,
+    secure: isSecureCookie(req),
     path: '/',
     maxAge: env.sessionTtlHours * 60 * 60 * 1000,
   }

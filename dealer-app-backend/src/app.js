@@ -15,6 +15,9 @@ export function createApp() {
   const app = express()
 
   app.disable('x-powered-by')
+  // Trust the one proxy in front (nginx in Docker, Vite in dev) so req.secure
+  // reflects X-Forwarded-Proto, which decides the cookie's Secure flag.
+  app.set('trust proxy', 1)
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 

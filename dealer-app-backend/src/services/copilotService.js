@@ -34,6 +34,7 @@ import {
 import { train } from '../copilot/classifier.js'
 import { recordsFor, runRecipe } from '../copilot/engine.js'
 import { opportunitiesAnswer, priceAnswer, stockAnswer, trainingAnswer } from '../copilot/infoAnswers.js'
+import { isCreateOrderRequest, orderAssistantTurn } from '../copilot/orderAssistant.js'
 import { parseQuestion, SPECIAL_KEYWORDS } from '../copilot/parser.js'
 import { periodChoices, previousYear } from '../copilot/period.js'
 import { tokenize } from '../copilot/text.js'
@@ -328,6 +329,18 @@ const FACT_NAME = { sales: 'sales and profit figures', orders: 'orders', quotes:
 // -> { text, table?, evidence, understood?, actions, suggestions, corrections, context? }
 export async function askCopilot(user, question, rawContext, now = new Date()) {
   const can = (module) => user.permissions.includes(module)
+
+  // "Create an order": a guided order request, confirmed by the dealer before
+  // anything is created (copilot/orderAssistant.js). Dealer users only.
+  if (rawContext?.orderDraft || isCreateOrderRequest(question)) {
+    let answer
+    if (!user.dealerId) answer = { text: 'Orders are created by dealers. As the manufacturer you can approve them on Order Approvals.', actions: [], suggestions: [], evidence: [], context: null }
+    else if (!can(MODULES.ORDERS)) answer = { ...noAccessAnswer('orders'), context: null }
+    else answer = await orderAssistantTurn(user, question, rawContext, now)
+    await logAudit({ userId: user.id, action: 'copilot.ask', details: { kind: 'order', understood: null } })
+    return { evidence: [], actions: [], suggestions: [], ...answer, corrections: [], context: answer.context ?? null }
+  }
+
   const scope = await scopeFor(user)
   const lexicon = await loadLexicon(scope)
   const parsed = parseQuestion(question, { model, lexicon, today: now, context: reviveContext(rawContext), network: Boolean(scope.network) })

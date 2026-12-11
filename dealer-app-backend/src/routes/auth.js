@@ -24,13 +24,13 @@ authRouter.post('/login', async (req, res) => {
   const user = await authenticate(email, password)
   if (!user) throw unauthorized('Invalid email or password.')
 
-  res.cookie(SESSION_COOKIE, createSessionToken(user), sessionCookieOptions())
+  res.cookie(SESSION_COOKIE, createSessionToken(user), sessionCookieOptions(req))
   await logAudit({ userId: user.id, action: 'auth.login' })
   res.json(toPublicUser(user))
 })
 
 authRouter.post('/logout', async (req, res) => {
-  const { maxAge: _maxAge, ...options } = sessionCookieOptions()
+  const { maxAge: _maxAge, ...options } = sessionCookieOptions(req)
   res.clearCookie(SESSION_COOKIE, options)
   res.status(204).end()
 })
