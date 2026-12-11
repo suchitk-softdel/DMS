@@ -1,0 +1,13 @@
+node_modules
+src/generated
+*.db
+*.db-journal
+!prisma/demo.db
+.env
+.env.*
+!.env.example
+uploads
+backups
+db-view.html
+coverage
+*.log

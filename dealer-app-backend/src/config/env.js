@@ -36,4 +36,8 @@ export const env = Object.freeze({
   databaseUrl: resolveDatabaseUrl(process.env.DATABASE_URL),
   sessionSecret: resolveSessionSecret(),
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 8),
+  // Secure flag on the session cookie: 'auto' (default) sets it only when the
+  // request came over HTTPS (also behind a proxy sending X-Forwarded-Proto),
+  // so the app still works over plain http; 'true' / 'false' force it.
+  cookieSecure: (process.env.COOKIE_SECURE ?? 'auto').trim().toLowerCase(),
 })

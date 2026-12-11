@@ -1,0 +1,45 @@
+name: dms
+
+services:
+  backend:
+    build: ./dealer-app-backend
+    image: dms/dealer-app-backend:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      DATABASE_URL: file:./data/dev.db
+      UPLOAD_DIR: /app/uploads/claims
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (the up script generates one)}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-8}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+    volumes:
+      - backend-data:/app/data
+      - backend-uploads:/app/uploads
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./dealer-app-frontend
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_USE_MOCK_DATA: "false"
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    image: dms/dealer-app-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  backend-data:
+  backend-uploads:
