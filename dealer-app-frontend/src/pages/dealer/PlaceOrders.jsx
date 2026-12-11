@@ -23,6 +23,7 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import { useToast } from '@/lib/toast'
 import { useAsyncData } from '@/lib/useAsyncData'
 import { getPlaceOrders, placeOrder } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Place Orders: the dealer sells products from its own stock to customers.
 //   - only products with stock can be sold, never more than is available
@@ -77,13 +78,16 @@ function SellDialog({ product, onSold, onClose }) {
 
   return (
     <Dialog open onClose={busy ? undefined : onClose} maxWidth="xs" fullWidth aria-labelledby="sell-dialog-title">
-      <DialogTitle id="sell-dialog-title" sx={{ pb: 0.5 }}>
-        <Typography component="span" sx={{ display: 'block', fontWeight: 700, fontSize: 20 }}>
-          Sell {product.sku}
-        </Typography>
-        <Typography component="span" sx={{ display: 'block', fontSize: 14, color: 'text.secondary' }}>
-          {product.name}
-        </Typography>
+      <DialogTitle id="sell-dialog-title" sx={{ pb: 0.5, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <ProductImage product={product} size={56} />
+        <span>
+          <Typography component="span" sx={{ display: 'block', fontWeight: 700, fontSize: 20 }}>
+            Sell {product.sku}
+          </Typography>
+          <Typography component="span" sx={{ display: 'block', fontSize: 14, color: 'text.secondary' }}>
+            {product.name}
+          </Typography>
+        </span>
       </DialogTitle>
       <DialogContent>
         <Grid container spacing={1.25} sx={{ my: 1.5 }}>
@@ -168,11 +172,14 @@ export default function PlaceOrders() {
       field: 'product',
       headerName: 'Product',
       render: (p) => (
-        <Box sx={{ opacity: p.available ? 1 : 0.55 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{p.sku}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {p.name}
-          </Typography>
+        <Box sx={{ opacity: p.available ? 1 : 0.55, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <ProductImage product={p} />
+          <Box>
+            <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{p.sku}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {p.name}
+            </Typography>
+          </Box>
         </Box>
       ),
     },
@@ -208,12 +215,15 @@ export default function PlaceOrders() {
       field: 'product',
       headerName: 'Product',
       render: (s) => (
-        <>
-          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{s.product.sku}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {s.product.name}
-          </Typography>
-        </>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <ProductImage product={s.product} />
+          <Box>
+            <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{s.product.sku}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {s.product.name}
+            </Typography>
+          </Box>
+        </Box>
       ),
     },
     { field: 'quantity', headerName: 'Qty', align: 'right' },

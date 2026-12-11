@@ -17,35 +17,35 @@
         "expectedUnitsNext30Days": 183,
         "atRisk": [
           {
-            "sku": "FN-H96-100",
+            "sku": "SC480",
             "expected": 60,
             "onHand": 14,
             "onOrder": 0,
             "shortfall": 46
           },
           {
-            "sku": "HP-CC-48",
+            "sku": "MR45",
             "expected": 25,
             "onHand": 7,
             "onOrder": 2,
             "shortfall": 16
           },
           {
-            "sku": "FN-S80-60",
+            "sku": "SC260",
             "expected": 13,
             "onHand": 3,
             "onOrder": 1,
             "shortfall": 9
           },
           {
-            "sku": "AH-M-36",
+            "sku": "SM382V",
             "expected": 11,
             "onHand": 3,
             "onOrder": 0,
             "shortfall": 8
           },
           {
-            "sku": "FN-H96-80",
+            "sku": "SC640",
             "expected": 5,
             "onHand": 4,
             "onOrder": 0,
@@ -70,7 +70,7 @@
         "expectedUnitsNext30Days": 25,
         "atRisk": [
           {
-            "sku": "TS-COMM",
+            "sku": "TC48",
             "expected": 12,
             "onHand": 11,
             "onOrder": 0,
@@ -95,7 +95,7 @@
         "expectedUnitsNext30Days": 112,
         "atRisk": [
           {
-            "sku": "FN-S80-80",
+            "sku": "ACH4",
             "expected": 66,
             "onHand": 3,
             "onOrder": 0,
@@ -120,21 +120,21 @@
         "expectedUnitsNext30Days": 58,
         "atRisk": [
           {
-            "sku": "HP-C15-36",
+            "sku": "VP833",
             "expected": 21,
             "onHand": 3,
             "onOrder": 0,
             "shortfall": 18
           },
           {
-            "sku": "AC-V20-36",
+            "sku": "JL3KH6",
             "expected": 8,
             "onHand": 1,
             "onOrder": 0,
             "shortfall": 7
           },
           {
-            "sku": "FN-S80-80",
+            "sku": "ACH4",
             "expected": 5,
             "onHand": 2,
             "onOrder": 0,
@@ -176,7 +176,7 @@
         "expectedUnitsNext30Days": 38,
         "atRisk": [
           {
-            "sku": "FN-H96-60",
+            "sku": "SC440",
             "expected": 16,
             "onHand": 2,
             "onOrder": 0,

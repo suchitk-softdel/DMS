@@ -1,13 +1,17 @@
 // Shared labels for the Orders screens (dealer order requests to the manufacturer).
 
 export const CATEGORY_LABELS = Object.freeze({
-  airConditioner: 'Air conditioners',
-  heatPump: 'Heat pumps',
-  furnace: 'Gas furnaces',
-  airHandler: 'Air handlers',
-  thermostat: 'Thermostats & controls',
-  indoorAirQuality: 'Indoor air quality',
-  parts: 'Service parts',
+  clampMeters: 'Clamp meters',
+  manifolds: 'Manifolds',
+  jobLink: 'Job Link probes',
+  vacuumRecovery: 'Vacuum and recovery tools',
+  leakDetectors: 'Leak detectors',
+  scales: 'Refrigerant scales',
+  airflow: 'Airflow tools',
+  electricalTesters: 'Electrical testers',
+  thermometers: 'Thermometers',
+  combustion: 'Combustion analyzers',
+  accessories: 'Accessories',
 })
 
 // The dealer's next step for an order, and its button. Must match

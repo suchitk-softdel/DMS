@@ -51,7 +51,7 @@ const PAGE_PROMPTS = {
   ],
   [MODULE_PATHS[MODULES.INVENTORY]]: [
     { text: 'What should I stock next month?', module: MODULES.INVENTORY },
-    { text: 'How many furnaces are in stock?', module: MODULES.INVENTORY },
+    { text: 'How many clamp meters are in stock?', module: MODULES.INVENTORY },
     { text: 'What is my inventory value?', module: MODULES.INVENTORY },
   ],
   [MODULE_PATHS[MODULES.WARRANTY]]: [
@@ -62,7 +62,7 @@ const PAGE_PROMPTS = {
   [MODULE_PATHS[MODULES.PLACE_ORDERS]]: [
     { text: 'Top 5 products by revenue this year', module: MODULES.DEALER_360 },
     { text: 'What was my total profit last year?', module: MODULES.DEALER_360 },
-    { text: 'How many furnaces are in stock?', module: MODULES.INVENTORY },
+    { text: 'How many clamp meters are in stock?', module: MODULES.INVENTORY },
   ],
 }
 
@@ -72,7 +72,7 @@ const GENERAL_PROMPTS = [
   { text: 'How many orders did I place last year?', module: MODULES.ORDERS },
   { text: 'How many claims are pending?', module: MODULES.WARRANTY },
   { text: 'What should I stock next month?', module: MODULES.INVENTORY },
-  { text: 'What is the price of FN-H96-80?', module: MODULES.HOME },
+  { text: 'What is the price of SC640?', module: MODULES.HOME },
 ]
 
 // The manufacturer's questions: about its whole dealer network.

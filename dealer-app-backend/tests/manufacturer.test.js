@@ -57,14 +57,14 @@ async function signIn(email) {
 
 async function newSubmittedOrder(dealer) {
   const customer = await prisma.customer.findFirst({ where: { dealerId: dealer.user.dealerId } })
-  const product = await prisma.product.findFirst({ where: { category: 'furnace' } })
+  const product = await prisma.product.findFirst({ where: { category: 'clampMeters' } })
   const res = await dealer.post('/orders', { type: 'order', customerId: customer.id, status: 'submitted', items: [{ productId: product.id, quantity: 3 }] })
   assert.equal(res.status, 201)
   return res.body
 }
 
 describe('Who can see and do what', () => {
-  test('the manufacturer login belongs to Aerovance, not to a dealer', async () => {
+  test('the manufacturer login belongs to Fieldpiece, not to a dealer', async () => {
     const desk = await signIn('manufacturer@demo.com')
     assert.equal(desk.user.dealerId, null)
     assert.equal(desk.user.manufacturerId, 'm-01')

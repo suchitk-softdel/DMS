@@ -29,7 +29,7 @@ const toSale = (row) => ({
 })
 
 const SALE_INCLUDE = {
-  product: { select: { id: true, sku: true, name: true } },
+  product: { select: { id: true, sku: true, name: true, imageUrl: true } },
   soldBy: { select: { name: true } },
 }
 
@@ -42,7 +42,7 @@ export async function getPlaceOrders(dealerId) {
     prisma.inventory.findMany({
       where: { dealerId },
       orderBy: { product: { sku: 'asc' } },
-      include: { product: { select: { id: true, sku: true, name: true, category: true, unitPrice: true } } },
+      include: { product: { select: { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true } } },
     }),
     prisma.dealerSale.findMany({ where: { dealerId }, orderBy: { id: 'desc' }, take: RECENT_SALES, include: SALE_INCLUDE }),
     prisma.dealerSale.findMany({ where: { dealerId }, orderBy: { id: 'desc' }, select: { productId: true, sellingPrice: true } }),
@@ -56,6 +56,7 @@ export async function getPlaceOrders(dealerId) {
       productId: row.product.id,
       sku: row.product.sku,
       name: row.product.name,
+      imageUrl: row.product.imageUrl,
       category: row.product.category,
       available: row.onHand,
       status: stockStatus(row),

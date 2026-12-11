@@ -33,7 +33,7 @@ const round2 = (value) => Math.round(value * 100) / 100
 const isEquipment = (product) => EQUIPMENT_CATEGORIES.includes(product.category)
 const startOfDay = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
 
-const PRODUCT_SELECT = { id: true, sku: true, name: true, category: true, unitPrice: true, warrantyYears: true }
+const PRODUCT_SELECT = { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true, warrantyYears: true }
 const PROPOSAL_INCLUDE = {
   customer: { select: { id: true, name: true, type: true, city: true, phone: true } },
   createdBy: { select: { name: true } },
@@ -89,6 +89,7 @@ export async function getProposalProducts(dealerId) {
       productId: p.id,
       sku: p.sku,
       name: p.name,
+      imageUrl: p.imageUrl,
       category: p.category,
       basePrice: p.unitPrice,
       warrantyYears: p.warrantyYears,

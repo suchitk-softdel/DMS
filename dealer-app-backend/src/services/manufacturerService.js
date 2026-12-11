@@ -230,7 +230,7 @@ export async function getNetworkOrder(user, orderId) {
       dealerRespondedBy: { select: { name: true } },
       customer: { select: { name: true, type: true, city: true } },
       items: {
-        select: { id: true, quantity: true, unitPrice: true, product: { select: { id: true, sku: true, name: true, category: true, unitPrice: true } } },
+        select: { id: true, quantity: true, unitPrice: true, product: { select: { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true } } },
       },
     },
   })

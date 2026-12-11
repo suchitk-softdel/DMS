@@ -16,6 +16,7 @@ import { useTheme } from '@mui/material/styles'
 import { useEffect, useState } from 'react'
 import { isoDay } from '@/components/proposals/proposalLabels'
 import { getProposalProducts, proposalAction } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Same rule as the backend: 4 to 30 letters, digits or dashes.
 const SERIAL_PATTERN = /^[A-Z0-9][A-Z0-9-]{3,29}$/
@@ -116,6 +117,7 @@ export default function InstallDialog({ proposal, onClose, onInstalled }) {
           {equipment.map((item) => (
             <Box key={item.id}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.25, flexWrap: 'wrap' }}>
+                <ProductImage product={item.product} size={36} />
                 <Typography sx={{ fontWeight: 700 }}>{item.product.sku}</Typography>
                 <Typography color="text.secondary" variant="body2">
                   {item.product.name} · {item.quantity} {item.quantity === 1 ? 'unit' : 'units'}

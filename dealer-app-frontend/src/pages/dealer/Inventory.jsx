@@ -29,7 +29,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CATEGORY_LABELS } from '@/components/orders/orderLabels'
 import AsyncContent from '@/components/patterns/AsyncContent'
-import { ColumnChart, ColumnLabels, HBarChart } from '@/components/patterns/BarCharts'
+import { ColumnChart, ColumnLabels } from '@/components/patterns/BarCharts'
 import KpiGrid from '@/components/patterns/KpiGrid'
 import SectionCard from '@/components/patterns/SectionCard'
 import PageHeader from '@/components/ui/PageHeader'
@@ -38,6 +38,7 @@ import { MODULE_PATHS, MODULES } from '@/constants/modules'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { useAsyncData } from '@/lib/useAsyncData'
 import { getInventoryOverview } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Inventory dashboard (SRS 3.5) in three tabs:
 //   Overview - one stock alert, 4 operational cards, pricing summary, product insights
@@ -76,13 +77,17 @@ const pctText = (value) => `${value > 0 ? '+' : ''}${Math.round(value)}%`
 
 // Short product type + size for plain-language notes, e.g. "Heat Pump, 3 Ton".
 const TYPE_LABEL = {
-  airConditioner: 'Air Conditioner',
-  heatPump: 'Heat Pump',
-  furnace: 'Gas Furnace',
-  airHandler: 'Air Handler',
-  thermostat: 'Controls',
-  indoorAirQuality: 'Air Quality',
-  parts: 'Part',
+  clampMeters: 'Clamp Meter',
+  manifolds: 'Manifold',
+  jobLink: 'Job Link Probe',
+  vacuumRecovery: 'Vacuum & Recovery',
+  leakDetectors: 'Leak Detector',
+  scales: 'Refrigerant Scale',
+  airflow: 'Airflow Tool',
+  electricalTesters: 'Electrical Tester',
+  thermometers: 'Thermometer',
+  combustion: 'Combustion Analyzer',
+  accessories: 'Accessory',
 }
 const shortType = (product) => {
   const size = product.name.match(/\d+(?:\.\d+)? Ton|\d+k BTU|\d+ Zones?/)?.[0]
@@ -347,6 +352,154 @@ const SORTS = {
   az: { label: 'A–Z', compare: (a, b) => a.product.sku.localeCompare(b.product.sku) },
 }
 
+// Look of a stock card per status: out = red, low = amber, ok = teal.
+const STOCK_LOOK = {
+  out: { label: 'Out of stock', Icon: ErrorOutlineRounded, color: C.red, text: C.redDark, light: C.redLight, border: '#f2c4cb', card: '#fffafa' },
+  low: { label: 'Low stock', Icon: WarningAmberRounded, color: C.amber, text: C.amberDark, light: C.amberLight, border: '#f3dcb0', card: '#fffdf8' },
+  ok: { label: 'In stock', Icon: null, color: C.teal, text: C.tealDark, light: C.tealLight, border: C.border, card: '#fff' },
+}
+
+// Bar scale for one product: its own healthy level, so a small product with
+// enough stock still shows a well-filled bar. Full = 3 x the reorder point (or
+// on hand + on order, if more). The tick marks the reorder point.
+const stockScale = (item) => Math.max(item.onHand + item.onOrder, item.reorderPoint * 3, 1)
+const pctOf = (value, scale) => Math.min(100, (value / scale) * 100)
+
+function StockBar({ item, look }) {
+  const scale = stockScale(item)
+  const onHand = pctOf(item.onHand, scale)
+  const incoming = pctOf(item.onOrder, scale)
+  const reorder = pctOf(item.reorderPoint, scale)
+  return (
+    <Box sx={{ position: 'relative', mt: 0.75 }}>
+      <Box sx={{ display: 'flex', height: 8, borderRadius: 4, bgcolor: C.boxGrey, overflow: 'hidden' }}>
+        <Box sx={{ width: `${onHand}%`, bgcolor: look.color, transition: 'width 300ms' }} />
+        {incoming > 0 && (
+          <Box
+            title={`${item.onOrder} on order`}
+            sx={{ width: `${incoming}%`, backgroundImage: `repeating-linear-gradient(135deg, ${C.teal}55 0 4px, ${C.teal}22 4px 8px)` }}
+          />
+        )}
+      </Box>
+      {item.reorderPoint > 0 && (
+        <Box
+          aria-hidden
+          title={`Reorder point: ${item.reorderPoint}`}
+          sx={{ position: 'absolute', top: -3, left: `calc(${reorder}% - 1px)`, width: 2, height: 14, borderRadius: 1, bgcolor: C.navy, opacity: 0.55 }}
+        />
+      )}
+    </Box>
+  )
+}
+
+// One card per product: big photo, SKU and name, units on hand with a bar
+// (on hand, plus on order striped, against the product's own healthy level),
+// the reorder point and what is on the way.
+function StockCard({ item, selected, onSelect }) {
+  const look = STOCK_LOOK[item.status]
+  const out = item.status === 'out'
+  return (
+    <Box
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      aria-label={`${item.product.sku}, ${item.product.name}: ${item.onHand} on hand, ${look.label.toLowerCase()}, reorder at ${item.reorderPoint}, ${item.onOrder} on order`}
+      onClick={() => onSelect(item.product.id)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(item.product.id))}
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        p: 1.25,
+        borderRadius: '12px',
+        border: `1.5px solid ${selected ? C.teal : look.border}`,
+        bgcolor: selected ? C.tealLight : look.card,
+        boxShadow: selected ? `0 0 0 3px ${C.teal}22` : 'none',
+        cursor: 'pointer',
+        outline: 'none',
+        transition: 'border-color 120ms, box-shadow 120ms, transform 120ms',
+        '&:hover, &:focus-visible': { borderColor: C.teal, boxShadow: '0 6px 18px rgba(27,31,69,0.08)', transform: 'translateY(-1px)' },
+      }}
+    >
+      <Box sx={{ position: 'relative', '& img': out ? { filter: 'grayscale(1)', opacity: 0.45 } : {} }}>
+        <ProductImage product={item.product} size={128} fill />
+        {look.Icon && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 8,
+              left: 8,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              px: 1,
+              py: 0.375,
+              borderRadius: '999px',
+              bgcolor: out ? C.red : look.light,
+              color: out ? '#fff' : look.text,
+              fontSize: 11.5,
+              fontWeight: 700,
+              boxShadow: out ? '0 2px 6px rgba(217,69,90,0.35)' : 'none',
+            }}
+          >
+            <look.Icon sx={{ fontSize: 14, color: out ? '#fff' : look.color }} />
+            {look.label}
+          </Box>
+        )}
+      </Box>
+      <Typography sx={{ mt: 1.25, fontWeight: 700, color: C.navy, fontSize: 15, lineHeight: 1.2 }}>{item.product.sku}</Typography>
+      <Typography
+        title={item.product.name}
+        sx={{ fontSize: 12.5, color: C.muted, lineHeight: 1.35, minHeight: 34, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+      >
+        {item.product.name}
+      </Typography>
+      <Stack direction="row" sx={{ alignItems: 'baseline', gap: 0.75, mt: 'auto', pt: 1 }}>
+        <Typography sx={{ fontFamily: 'Arial, sans-serif', fontWeight: 700, fontSize: 24, lineHeight: 1, color: item.status === 'ok' ? C.navy : look.text, fontVariantNumeric: 'tabular-nums' }}>
+          {formatNumber(item.onHand)}
+        </Typography>
+        <Typography sx={{ fontSize: 12.5, color: C.muted }}>on hand</Typography>
+      </Stack>
+      <StockBar item={item} look={look} />
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mt: 1, gap: 1, minHeight: 22 }}>
+        <Typography sx={{ fontSize: 11.5, color: C.muted, whiteSpace: 'nowrap' }}>Reorder at {formatNumber(item.reorderPoint)}</Typography>
+        {item.onOrder > 0 ? (
+          <Box sx={{ px: 0.75, py: 0.125, borderRadius: '6px', bgcolor: C.tealLight, color: C.tealDark, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>
+            +{formatNumber(item.onOrder)} coming
+          </Box>
+        ) : (
+          out && <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: C.redDark, whiteSpace: 'nowrap' }}>Nothing on order</Typography>
+        )}
+      </Stack>
+    </Box>
+  )
+}
+
+function StockGrid({ rows, selectedId, onSelect }) {
+  return (
+    <Box
+      role="list"
+      aria-label="Stock on hand by product"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))',
+        gap: 1.5,
+        maxHeight: 640,
+        overflowY: 'auto',
+        p: 0.5,
+        m: -0.5,
+      }}
+    >
+      {rows.map((item) => (
+        <Box role="listitem" key={item.product.id}>
+          <StockCard item={item} selected={item.product.id === selectedId} onSelect={onSelect} />
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
 function StockList({ products, category, stockFilter, onStockFilter, selectedId, onSelect }) {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('most')
@@ -359,27 +512,6 @@ function StockList({ products, category, stockFilter, onStockFilter, selectedId,
         (!term || p.product.sku.toLowerCase().includes(term) || p.product.name.toLowerCase().includes(term)),
     )
     .sort(SORTS[sort].compare)
-    .map((p) => ({
-      key: p.product.id,
-      label: p.product.sku,
-      sublabel: p.product.name,
-      value: p.onHand,
-      color: p.status === 'ok' ? C.teal : C.red,
-      flag:
-        p.status === 'ok' ? (
-          <Box sx={{ width: 18 }} />
-        ) : (
-          <Box
-            component={p.status === 'out' ? ErrorOutlineRounded : WarningAmberRounded}
-            titleAccess={p.status === 'out' ? 'Out of stock' : 'Low stock'}
-            sx={{ fontSize: 18, color: C.red }}
-          />
-        ),
-      tip: {
-        title: `${p.product.sku} · ${p.product.name}`,
-        lines: [`On hand: ${p.onHand}`, `Reorder point: ${p.reorderPoint}`, `On order: ${p.onOrder}`, p.status === 'ok' ? 'Healthy' : p.status === 'out' ? 'Out of stock' : 'Low stock'],
-      },
-    }))
 
   return (
     <SectionCard
@@ -418,8 +550,23 @@ function StockList({ products, category, stockFilter, onStockFilter, selectedId,
           ))}
         </TextField>
       </Stack>
+      <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 1.5, fontSize: 12, color: C.muted }}>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+          <Box sx={{ width: 16, height: 8, borderRadius: 4, bgcolor: C.teal }} /> On hand
+        </Stack>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+          <Box sx={{ width: 16, height: 8, borderRadius: 4, backgroundImage: `repeating-linear-gradient(135deg, ${C.teal}55 0 4px, ${C.teal}22 4px 8px)` }} /> On order
+        </Stack>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+          <Box sx={{ width: 2, height: 14, borderRadius: 1, bgcolor: C.navy, opacity: 0.55 }} /> Reorder point
+        </Stack>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+          <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: C.amber }} /> Low
+          <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: C.red, ml: 1 }} /> Out
+        </Stack>
+      </Stack>
       {rows.length ? (
-        <HBarChart key={`${category}|${stockFilter}|${sort}`} rows={rows} onRowClick={onSelect} selectedKey={selectedId} tooltips={false} maxHeight={520} formatValue={formatNumber} ariaLabel="Stock on hand by product" />
+        <StockGrid rows={rows} selectedId={selectedId} onSelect={onSelect} />
       ) : (
         <Typography sx={{ py: 5, textAlign: 'center', color: C.muted }}>No products match.</Typography>
       )}
@@ -440,6 +587,9 @@ function GreyBox({ label, value }) {
 function ProductDetails({ item, months }) {
   return (
     <SectionCard title="Product details" sx={cardSx}>
+      <Box sx={{ mb: 2 }}>
+        <ProductImage product={item.product} size={240} fill />
+      </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <Typography sx={{ fontFamily: 'Arial, sans-serif', fontWeight: 700, fontSize: 20, color: C.navy }}>{item.product.sku}</Typography>
         {item.status !== 'ok' && (
@@ -644,10 +794,10 @@ function ProductTrends({ view, asOf, onView }) {
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onView(p.product.id))}
             sx={{
               display: 'grid',
-              gridTemplateColumns: '28px 1fr 56px 72px',
+              gridTemplateColumns: '28px 72px 1fr 56px 72px',
               alignItems: 'center',
               columnGap: 1.5,
-              minHeight: 56,
+              minHeight: 88,
               px: 1,
               mx: -1,
               borderRadius: '8px',
@@ -657,6 +807,7 @@ function ProductTrends({ view, asOf, onView }) {
             }}
           >
             <Typography sx={{ fontWeight: 700, color: C.muted }}>{index + 1}</Typography>
+            <ProductImage product={p.product} size={72} />
             <Box sx={{ minWidth: 0 }}>
               <Typography noWrap sx={{ fontWeight: 700, color: C.navy }}>
                 {p.product.sku}

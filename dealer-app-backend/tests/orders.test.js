@@ -111,8 +111,8 @@ describe('Create, submit, approve and fulfil (FR-ORD-1)', () => {
   test('a new quote is priced from the catalogue and saved as a draft', async () => {
     const customer = await prisma.customer.findFirst({ where: { dealerId: 'd-1001' } })
     const [furnace, thermostat] = await Promise.all([
-      prisma.product.findFirst({ where: { category: 'furnace' } }),
-      prisma.product.findFirst({ where: { category: 'thermostat' } }),
+      prisma.product.findFirst({ where: { category: 'clampMeters' } }),
+      prisma.product.findFirst({ where: { category: 'thermometers' } }),
     ])
     const quote = await createOrder(user, {
       type: 'quote',
@@ -130,7 +130,7 @@ describe('Create, submit, approve and fulfil (FR-ORD-1)', () => {
 
   test('accepting a quote records how and by whom the customer accepted', async () => {
     const customer = await prisma.customer.findFirst({ where: { dealerId: 'd-1001' } })
-    const product = await prisma.product.findFirst({ where: { category: 'airConditioner' } })
+    const product = await prisma.product.findFirst({ where: { category: 'jobLink' } })
     const quote = await createOrder(user, { type: 'quote', customerId: customer.id, status: 'submitted', items: [{ productId: product.id, quantity: 1 }] })
 
     await assert.rejects(updateOrderStatus(user, quote.id, 'approved'), /how the customer accepted/)
@@ -152,7 +152,7 @@ describe('Create, submit, approve and fulfil (FR-ORD-1)', () => {
 
   test('the dealer can decline the manufacturer quote, with a reason', async () => {
     const customer = await prisma.customer.findFirst({ where: { dealerId: 'd-1001' } })
-    const product = await prisma.product.findFirst({ where: { category: 'furnace' } })
+    const product = await prisma.product.findFirst({ where: { category: 'clampMeters' } })
     const order = await createOrder(user, { type: 'order', customerId: customer.id, status: 'submitted', items: [{ productId: product.id, quantity: 2 }] })
     await approveOrder(ORDER_DESK, order.id)
     await assert.rejects(updateOrderStatus(user, order.id, 'declined'), /reason for declining/)
@@ -173,7 +173,7 @@ describe('Create, submit, approve and fulfil (FR-ORD-1)', () => {
 
   test('dealer requests, manufacturer quotes, dealer accepts and fulfils; fulfilling adds stock, not revenue', async () => {
     const customer = await prisma.customer.findFirst({ where: { dealerId: 'd-1001', type: 'commercial' } })
-    const heatPump = await prisma.product.findFirst({ where: { category: 'heatPump' } })
+    const heatPump = await prisma.product.findFirst({ where: { category: 'vacuumRecovery' } })
     const revenueBefore = (await prisma.sale.aggregate({ where: { dealerId: 'd-1001' }, _sum: { revenue: true } }))._sum.revenue
     const before = await summaryOf('d-1001')
 

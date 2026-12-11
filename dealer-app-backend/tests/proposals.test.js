@@ -97,8 +97,8 @@ before(async () => {
   await new Promise((resolve) => server.once('listening', resolve))
   base = `http://localhost:${server.address().port}/api`
   ;[dealer, dealer2, desk] = await Promise.all(['dealer@demo.com', 'dealer2@demo.com', 'manufacturer@demo.com'].map(signIn))
-  ac = await prisma.product.findFirst({ where: { category: 'airConditioner' }, orderBy: { sku: 'asc' } })
-  thermostat = await prisma.product.findFirst({ where: { category: 'thermostat' }, orderBy: { sku: 'asc' } })
+  ac = await prisma.product.findFirst({ where: { category: 'jobLink' }, orderBy: { sku: 'asc' } })
+  thermostat = await prisma.product.findFirst({ where: { category: 'thermometers' }, orderBy: { sku: 'asc' } })
 })
 
 after(async () => {

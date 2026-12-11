@@ -34,6 +34,7 @@ import { useToast } from '@/lib/toast'
 import { useAsyncData } from '@/lib/useAsyncData'
 import { getClaimDeskSummary, getNetworkClaims } from '@/services/dataService'
 import { usePermissions } from '@/lib/rbac'
+import ProductImage from '@/components/ui/ProductImage'
 
 // Warranty Management (manufacturer login): the warranty claims of every
 // dealer in the network, and the decision on each one:
@@ -256,10 +257,15 @@ export default function WarrantyManagement() {
                           sx={{ cursor: 'pointer' }}
                         >
                           <TableCell>
-                            <Typography sx={{ fontWeight: 600 }}>{c.id}</Typography>
-                            <Typography variant="body2" color="text.secondary" noWrap title={c.product.name}>
-                              {c.product.sku}
-                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              <ProductImage product={c.product} size={36} />
+                              <Box sx={{ minWidth: 0 }}>
+                                <Typography sx={{ fontWeight: 600 }}>{c.id}</Typography>
+                                <Typography variant="body2" color="text.secondary" noWrap title={c.product.name}>
+                                  {c.product.sku}
+                                </Typography>
+                              </Box>
+                            </Box>
                           </TableCell>
                           <TableCell>
                             <NameWithInitial name={c.dealer.name} secondary={`${c.dealer.city}, ${c.dealer.state}`} />

@@ -23,6 +23,7 @@ import { CATEGORY_LABELS } from '@/components/orders/orderLabels'
 import { CUSTOMER_TYPE_LABELS } from '@/components/proposals/proposalLabels'
 import { formatCurrency } from '@/lib/format'
 import { createProposal, getProposalProducts, updateProposal } from '@/services/dataService'
+import ProductImage from '@/components/ui/ProductImage'
 
 const money = (value) => formatCurrency(value, { decimals: 2 })
 const MAX_LINES = 30
@@ -231,7 +232,7 @@ export default function ProposalEditor({ proposal = null, onClose, onSaved }) {
               minRows={2}
               required
               label="What does the customer need?"
-              placeholder="e.g. Cool a 3-bedroom house, about 1,800 sq ft; replace the old furnace"
+              placeholder="e.g. Kit out 3 new service technicians: wireless manifold, clamp meter and vacuum pump"
               value={requirement}
               onChange={(e) => setRequirement(e.target.value)}
               error={touched && requirement.trim().length < 3}
@@ -275,9 +276,12 @@ export default function ProposalEditor({ proposal = null, onClose, onSaved }) {
                                 alignItems: 'center',
                               }}
                             >
-                              <span>
-                                <strong>{p.sku}</strong> {p.name}
-                              </span>
+                              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                                <ProductImage product={p} size={36} />
+                                <span>
+                                  <strong>{p.sku}</strong> {p.name}
+                                </span>
+                              </Stack>
                               <Box sx={{ flexShrink: 0 }}>
                                 <StockChip product={p} />
                               </Box>

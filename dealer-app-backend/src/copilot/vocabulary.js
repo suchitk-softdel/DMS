@@ -125,23 +125,31 @@ export const dimensionsFor = (network) =>
 
 // Product categories (fixed by the catalogue).
 export const CATEGORY_WORDS = {
-  airConditioner: ['air conditioner', 'air conditioners', 'ac', 'acs', 'a/c', 'cooling'],
-  heatPump: ['heat pump', 'heat pumps', 'heatpump', 'heatpumps'],
-  furnace: ['furnace', 'furnaces', 'heating'],
-  airHandler: ['air handler', 'air handlers'],
-  thermostat: ['thermostat', 'thermostats', 'controls'],
-  indoorAirQuality: ['indoor air quality', 'iaq', 'filters', 'filter', 'humidifier', 'humidifiers'],
-  parts: ['parts', 'part', 'spares', 'spare parts', 'components'],
+  clampMeters: ['clamp meter', 'clamp meters', 'clamp', 'clamps'],
+  manifolds: ['manifold', 'manifolds', 'gauge set', 'gauge sets', 'sman'],
+  jobLink: ['job link', 'job links', 'joblink', 'probe', 'probes'],
+  vacuumRecovery: ['vacuum', 'vacuum pump', 'vacuum pumps', 'recovery', 'micron gauge', 'micron gauges'],
+  leakDetectors: ['leak detector', 'leak detectors'],
+  scales: ['scale', 'scales', 'refrigerant scale', 'refrigerant scales'],
+  airflow: ['airflow', 'anemometer', 'anemometers', 'manometer', 'manometers', 'psychrometer', 'psychrometers'],
+  electricalTesters: ['multimeter', 'multimeters', 'electrical tester', 'electrical testers', 'megohm meter', 'voltage detector'],
+  thermometers: ['thermometer', 'thermometers', 'thermocouple', 'thermocouples'],
+  combustion: ['combustion', 'combustion analyzer', 'combustion analyzers', 'co detector'],
+  accessories: ['accessory', 'accessories', 'tool bag', 'tool bags', 'hoses', 'hose'],
 }
 
 export const CATEGORY_LABELS = {
-  airConditioner: 'Air conditioners',
-  heatPump: 'Heat pumps',
-  furnace: 'Furnaces',
-  airHandler: 'Air handlers',
-  thermostat: 'Thermostats',
-  indoorAirQuality: 'Indoor air quality',
-  parts: 'Parts',
+  clampMeters: 'Clamp meters',
+  manifolds: 'Manifolds',
+  jobLink: 'Job Link probes',
+  vacuumRecovery: 'Vacuum and recovery tools',
+  leakDetectors: 'Leak detectors',
+  scales: 'Refrigerant scales',
+  airflow: 'Airflow tools',
+  electricalTesters: 'Electrical testers',
+  thermometers: 'Thermometers',
+  combustion: 'Combustion analyzers',
+  accessories: 'Accessories',
 }
 
 // Record states. The same word means different statuses for orders and claims.

@@ -24,7 +24,7 @@ export function getDealer(dealerId) {
 export function listProducts() {
   return prisma.product.findMany({
     orderBy: [{ category: 'asc' }, { sku: 'asc' }],
-    select: { id: true, sku: true, name: true, category: true, unitPrice: true, packSize: true },
+    select: { id: true, sku: true, name: true, imageUrl: true, category: true, unitPrice: true, packSize: true },
   })
 }
 

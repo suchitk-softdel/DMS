@@ -22,13 +22,17 @@ const filterLabel = (filters) =>
 
 // Singular form for "the cheapest furnace", "heat pump list prices".
 const CATEGORY_SINGULAR = {
-  airConditioner: 'air conditioner',
-  heatPump: 'heat pump',
-  furnace: 'furnace',
-  airHandler: 'air handler',
-  thermostat: 'thermostat',
-  indoorAirQuality: 'indoor air quality product',
-  parts: 'part',
+  clampMeters: 'clamp meter',
+  manifolds: 'manifold',
+  jobLink: 'Job Link probe',
+  vacuumRecovery: 'vacuum and recovery tool',
+  leakDetectors: 'leak detector',
+  scales: 'refrigerant scale',
+  airflow: 'airflow tool',
+  electricalTesters: 'electrical tester',
+  thermometers: 'thermometer',
+  combustion: 'combustion analyzer',
+  accessories: 'accessory',
 }
 const singularLabel = (filters) => (filters.sku ? filters.sku : filters.category ? CATEGORY_SINGULAR[filters.category] : null)
 
@@ -78,7 +82,7 @@ export function stockAnswer(rows, filters) {
     tags: ['Stock on hand', ...(what ? [what] : []), 'today'],
     understood: ['Stock on hand', what].filter(Boolean).join(' · '),
     actions: [{ label: 'Open Inventory', module: MODULES.INVENTORY }],
-    suggestions: ['What should I stock next month?', 'How many furnaces did we sell this year?', 'Revenue by category this year'],
+    suggestions: ['What should I stock next month?', 'How many clamp meters did we sell this year?', 'Revenue by category this year'],
   }
 }
 
@@ -112,7 +116,7 @@ export function priceAnswer(products, filters, wants) {
     tags: ['List prices', ...(what ? [what] : [])],
     understood: ['List prices', what].filter(Boolean).join(' · '),
     actions: [{ label: 'Create Order', module: MODULES.ORDERS }],
-    suggestions: ['Which products generated the highest profit?', 'How many furnaces are in stock?', 'What is my average order value?'],
+    suggestions: ['Which products generated the highest profit?', 'How many clamp meters are in stock?', 'What is my average order value?'],
   }
 }
 

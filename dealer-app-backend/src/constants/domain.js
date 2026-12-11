@@ -56,7 +56,9 @@ export const CLAIM_TRANSITIONS = Object.freeze({
 
 // Product categories that are serialised equipment: each fulfilled unit gets
 // a warranty registration, and only these can have warranty claims.
-export const EQUIPMENT_CATEGORIES = Object.freeze(['airConditioner', 'heatPump', 'furnace', 'airHandler'])
+export const EQUIPMENT_CATEGORIES = Object.freeze([
+  'clampMeters', 'manifolds', 'jobLink', 'vacuumRecovery', 'leakDetectors', 'scales', 'airflow', 'electricalTesters', 'combustion',
+])
 
 // Health Score component weights (FR-D360-3). The score uses them relative to
 // each other (normalised), so they need not add up to 1. Training Completion

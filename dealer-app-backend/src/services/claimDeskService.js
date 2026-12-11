@@ -28,7 +28,7 @@ const CLAIM_SELECT = {
   stageChangedAt: true,
   resolvedAt: true,
   dealer: { select: { id: true, name: true, city: true, state: true } },
-  product: { select: { id: true, sku: true, name: true } },
+  product: { select: { id: true, sku: true, name: true, imageUrl: true } },
 }
 
 const toRow = (claim, now) => ({ ...claim, ageDays: ageDays(claim.stageChangedAt, now) })
@@ -93,7 +93,7 @@ export async function getNetworkClaim(user, claimId, now = new Date()) {
       description: true,
       rejectionReason: true,
       orderId: true,
-      product: { select: { id: true, sku: true, name: true, unitPrice: true, warrantyYears: true } },
+      product: { select: { id: true, sku: true, name: true, imageUrl: true, unitPrice: true, warrantyYears: true } },
       registration: { select: { installDate: true } },
       photos: { select: { id: true }, orderBy: { createdAt: 'asc' } },
     },

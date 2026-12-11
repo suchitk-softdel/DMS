@@ -118,13 +118,16 @@ model Product {
   id            String @id
   sku           String @unique
   name          String
-  category      String // airConditioner | furnace | heatPump | airHandler | thermostat | indoorAirQuality | parts
+  category      String // clampMeters | manifolds | jobLink | vacuumRecovery | leakDetectors | scales | airflow | electricalTesters | thermometers | combustion | accessories
   unitPrice     Float
   unitCost      Float
   packSize      Int    @default(1)
   // Warranty length from the install date. Every product has 1 year by default;
   // change it per product here (no code change). Claims after it ends are refused.
   warrantyYears Int    @default(1)
+  // Product photo, a file in dealer-app-frontend/public/products (e.g.
+  // /products/SC680.png). Empty shows a placeholder icon.
+  imageUrl      String?
 
   orderItems    OrderItem[]
   sales         Sale[]
